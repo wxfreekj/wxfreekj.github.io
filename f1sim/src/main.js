@@ -1,11 +1,12 @@
 // APEX 3D renderer. The game loop owns physics and HUD; this draws the world from its state.
 import * as T from 'three';
-import { U, LOOKS, Sky, bakeSurfaces, rng, clamp, mix } from './core.js';
+import { U, LOOKS, Sky, bakeSurfaces, rng, clamp, mix, std, pass, draw } from './core.js';
 import { THEME, analyse, Field, groundMaterials, buildGround, buildHorizon, makeGrass } from './track.js';
 import { Trees, plant } from './trees.js';
 import { buildScenery } from './scenery.js';
 import { Car, mirrorMat } from './car.js';
 import { Post } from './post.js';
+import { installVegas } from './vegas.js';
 
 const TIER = [
   { shadows: [], size: 0, msaa: 0, ao: 0, mb: 0, bloom: 0, grass: 0, near: 26, sky: 1024, steps: 26, tex: 512 },
@@ -66,4 +67,5 @@ class Gfx {
     this.post.render(this.scene, cam, { dt: s.dt, cut: this.cut || s.cut, film, exposure: this.L.exp, sun: this.sunS }); this.cut = false; this.stats = r.info.render;
   }
 }
+installVegas(T,Gfx,Sky,U,THEME,std,pass,draw);
 window.APEX3D = { create: c => new Gfx(c) };
