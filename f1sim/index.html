@@ -8,8 +8,56 @@
 .cam-out:not(.touch-off) #telemetry{left:14px;right:auto;bottom:auto;top:var(--under,150px);width:auto;padding:4px 10px;text-align:left}.cam-out:not(.touch-off) #telemetry .speed{font-size:24px}.cam-out:not(.touch-off) :is(#telemetry .rpm,#status){display:none}
 @media(max-width:480px) and (orientation:portrait){.cam-out #warning{top:39%}}
 #loading{position:absolute;inset:0;z-index:20;background:#0b1118;display:flex;align-items:center;justify-content:center;text-align:center}#loading[hidden]{display:none}#loading b{display:block;font-size:44px;font-weight:1000;font-style:italic;letter-spacing:-.06em}#loading span{font-size:13px;color:#a9b8c4}#loading i{display:block;height:2px;width:180px;margin:14px auto 0;background:linear-gradient(90deg,#ff5147 40%,#ffffff22 40%)}
-</style></head><body><canvas id="view"></canvas><canvas id="rainView" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none"></canvas><div id="tags" aria-hidden="true"></div><div id="hud" class="hidden"><div class="hudbox"><div class="eyebrow">RACE POSITION</div><div class="big" id="pos">08<span class="small"> / 08</span></div><div class="eyebrow" style="margin-top:8px">LAP</div><div class="big" id="lap">1 / 3</div><div class="small" id="trackname"></div></div><div class="hudbox right"><div class="eyebrow">LAP TIME</div><div id="clock" style="font-size:21px;font-weight:900;font-variant-numeric:tabular-nums">0:00.000</div><div class="small" id="best">BEST —</div><canvas id="map" width="250" height="210"></canvas></div></div><div id="buttons" class="hidden"><button id="cam">CAMERA</button><button id="gyro">TILT OFF</button><button id="sound">SOUND OFF</button><button id="raceSettings" title="Settings (O)">SETTINGS</button><button id="raceFull" title="Fullscreen (F)">FULL</button><button id="pause">PAUSE</button></div><div id="telemetry" class="hidden"><div id="warning"></div><div><span class="speed" id="speed">0</span> <span class="small">MPH</span> <b class="accent" id="gear">N</b></div><div class="rpm"><i id="rpm"></i></div><div class="small" id="status">READY</div></div><div id="touch" class="hidden"><div class="cluster"><button class="drive" data-key="left">◀</button><button class="drive" data-key="right">▶</button></div><div class="cluster"><button class="drive pedal stop" data-key="brake">BRAKE</button><button class="drive pedal go" data-key="gas">THROTTLE</button></div></div><div id="message"></div><div id="menu"><div class="menuinner"><div class="menuheader"><div class="eyebrow accent">APEX MOTORSPORT // GRAND PRIX · V4.2</div><div class="quick"><button id="menuSettings">⚙ SETTINGS</button><button id="menuFull">⛶ FULLSCREEN</button></div></div><div class="brand">APEX<em>.</em><br>FORMULA</div><div id="rendererNotice" style="font-size:11px;color:#b5c7d8;margin:3px 0 6px"></div><div class="lead" id="menutext">Four legendary circuits. Eight cars. One podium.</div><div class="cards" id="cards"></div><div class="settings"><select id="laps"><option value="3">3 laps</option><option value="1">1 lap</option><option value="5">5 laps</option></select><select id="mode"><option value="race">Grand Prix</option><option value="trial">Time trial</option></select><select id="difficulty"><option value="0.90">Normal AI</option><option value="0.75">Rookie AI</option><option value="1.03">Expert AI</option></select><button class="launch" id="start">START RACE ›</button><button id="resume" class="hidden">RESUME</button></div><div class="hint">WASD / arrows · C camera · P pause · phone: touch pedals or enable tilt. Landscape recommended. · F fullscreen · O settings · H HUD<br>Drive as Lando Norris. Unofficial fan-made simulator, not affiliated with any driver, team or Formula 1 · real centerline data, illustrative scenery and physics.</div><div class="landscape-tip">Rotate your phone to landscape for the full racing view.</div></div></div>
+
+#padMenu{display:inline-flex;gap:6px;align-items:center}
+#padMenu svg{height:15px;width:22px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round}
+#padMenu.live{color:#82f0c0;border-color:#66ebb175;background:#12362f}
+#padHelp{font-size:12px;font-weight:600;line-height:1.65;color:#afe9d6;margin-top:10px}
+#padHelp.lost{color:#ffc471}
+#padPanel{width:min(580px,94vw);max-height:92dvh;overflow:auto;padding:18px;color:#f1f6fa;background:#0d1724;border:1px solid #394558;border-radius:12px;box-shadow:0 25px 75px #0009;touch-action:pan-y}
+#padPanel::backdrop{background:#050b14c9}
+#padPanel .config-head{border:none;padding:0}
+#padConnection{font-size:13px;line-height:1.45;margin:12px 0 14px;color:#b8ccdd;overflow-wrap:anywhere}
+#padMeters{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px}
+#padMeters label{display:flex;justify-content:space-between;gap:3px;color:#a9b8c4;font-size:11px;font-weight:700}
+#padMeters output{color:white;font-variant-numeric:tabular-nums}
+.padTrack{position:relative;margin-top:7px;height:7px;border-radius:5px;background:#314051;overflow:hidden}
+.padTrack i{position:absolute;top:0;bottom:0;left:0;width:0;background:#54e7ac}
+#padBrake{background:#ff5147}
+#padSteer{left:50%;width:3px;transform:translateX(-50%);background:white}
+.pad-test{padding:13px;background:#070f18;border:1px solid #283a4d;border-radius:7px}
+#btReadout{font:12px/1.55 ui-monospace,monospace;margin:10px 0;color:#bdd2e5;white-space:pre-wrap}
+#btMessage:not(:empty){margin:10px 0;color:#ffdc9b;font-size:14px;line-height:1.4}
+#btTools button{font-size:11px;padding:8px 10px}
+#btTools button:disabled{opacity:.5;cursor:default}
+.pad-map{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;font-size:13px}
+.pad-map div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #ffffff1c;color:#becfe1}
+.pad-map b{font-size:12px;color:#fff;text-align:right}
+#padPanel .config-help{font-size:12px;margin-top:12px}
+.padFocus{outline:2px solid #8df5d2!important;outline-offset:3px;scroll-margin:10px}
+@media(max-width:600px){.menuheader{flex-wrap:wrap}.menuheader .quick button{font-size:10px;padding:6px 8px}.pad-map{grid-template-columns:1fr}#padPanel{padding:13px}#padMeters{gap:8px}#padMeters label{font-size:10px;flex-wrap:wrap}}
+</style></head><body><canvas id="view"></canvas><canvas id="rainView" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none"></canvas><div id="tags" aria-hidden="true"></div><div id="hud" class="hidden"><div class="hudbox"><div class="eyebrow">RACE POSITION</div><div class="big" id="pos">08<span class="small"> / 08</span></div><div class="eyebrow" style="margin-top:8px">LAP</div><div class="big" id="lap">1 / 3</div><div class="small" id="trackname"></div></div><div class="hudbox right"><div class="eyebrow">LAP TIME</div><div id="clock" style="font-size:21px;font-weight:900;font-variant-numeric:tabular-nums">0:00.000</div><div class="small" id="best">BEST —</div><canvas id="map" width="250" height="210"></canvas></div></div><div id="buttons" class="hidden"><button id="cam">CAMERA</button><button id="gyro">TILT OFF</button><button id="sound">SOUND OFF</button><button id="raceSettings" title="Settings (O)">SETTINGS</button><button id="raceFull" title="Fullscreen (F)">FULL</button><button id="pause">PAUSE</button></div><div id="telemetry" class="hidden"><div id="warning"></div><div><span class="speed" id="speed">0</span> <span class="small">MPH</span> <b class="accent" id="gear">N</b></div><div class="rpm"><i id="rpm"></i></div><div class="small" id="status">READY</div></div><div id="touch" class="hidden"><div class="cluster"><button class="drive" data-key="left">◀</button><button class="drive" data-key="right">▶</button></div><div class="cluster"><button class="drive pedal stop" data-key="brake">BRAKE</button><button class="drive pedal go" data-key="gas">THROTTLE</button></div></div><div id="message"></div><div id="menu"><div class="menuinner"><div class="menuheader"><div class="eyebrow accent">APEX MOTORSPORT // GRAND PRIX · V4.3</div><div class="quick"><button id="padMenu" title="Controller setup"><svg aria-hidden="true" viewBox="0 0 24 18"><path d="M7 3h10q3 0 4 5l1 6q-.6 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 4-5Z M5 8h5 M7.5 5.5v5 M15 9h.4 M18 7h.4"/></svg>GAMEPAD</button><button id="menuSettings">⚙ SETTINGS</button><button id="menuFull">⛶ FULLSCREEN</button></div></div><div class="brand">APEX<em>.</em><br>FORMULA</div><div id="rendererNotice" style="font-size:11px;color:#b5c7d8;margin:3px 0 6px"></div><div class="lead" id="menutext">Four legendary circuits. Eight cars. One podium.</div><div class="cards" id="cards"></div><div class="settings"><select id="laps"><option value="3">3 laps</option><option value="1">1 lap</option><option value="5">5 laps</option></select><select id="mode"><option value="race">Grand Prix</option><option value="trial">Time trial</option></select><select id="difficulty"><option value="0.90">Normal AI</option><option value="0.75">Rookie AI</option><option value="1.03">Expert AI</option></select><button class="launch" id="start">START RACE ›</button><button id="resume" class="hidden">RESUME</button></div><div id="padHelp" hidden role="status"></div><div class="hint">WASD / arrows · C camera · P pause · phone: touch pedals or enable tilt. Landscape recommended. · F fullscreen · O settings · H HUD<br>Drive as Lando Norris. Unofficial fan-made simulator, not affiliated with any driver, team or Formula 1 · real centerline data, illustrative scenery and physics.</div><div class="landscape-tip">Rotate your phone to landscape for the full racing view.</div></div></div>
 <div id="perf" hidden>-- FPS</div>
+<dialog id="padPanel" aria-labelledby="padTitle">
+<div class="config-head"><div><div class="eyebrow accent">APEX // 8BITDO &amp; XBOX</div><h2 id="padTitle">Gamepad</h2></div><button id="padClose" aria-label="Close gamepad settings">✕</button></div>
+<p id="padConnection" role="status">Pair your controller, then press a button.</p>
+<div class="pad-test">
+<div id="padMeters">
+<div><label>STEERING <output id="padTurnVal">0%</output></label><div class="padTrack"><i id="padSteer"></i></div></div>
+<div><label>RT <output id="padGasVal">0%</output></label><div class="padTrack"><i id="padGas"></i></div></div>
+<div><label>LT <output id="padBrakeVal">0%</output></label><div class="padTrack"><i id="padBrake"></i></div></div>
+</div>
+<div id="btReadout">Waiting for a controller</div><div id="btMessage" role="status"></div>
+<div class="quick" id="btTools"><button id="btTest">Test inputs</button><button id="btLearn">Map controls</button><button id="btReset">Reset mapping</button><button id="btSkip" hidden>Skip</button><button id="btCancel" hidden>Cancel</button></div></div>
+<div class="config-grid"><label>Steering response<select id="padCurve"><option value="1.8">Gentle</option><option value="1.35" selected>Normal</option><option value="1">Linear</option></select></label><label>Stick dead zone<select id="padZone"><option value="0.05">5%</option><option value="0.10" selected>10%</option><option value="0.15">15%</option><option value="0.22">22%</option></select></label></div>
+<div class="pad-map">
+<div>Steer<b>Left stick / D-pad</b></div><div>Throttle<b>RT or A</b></div>
+<div>Brake<b>LT or B</b></div><div>Camera<b>Y</b></div>
+<div>Show / hide HUD<b>X</b></div><div>Pause / resume<b>Menu (+)</b></div>
+</div>
+<p class="config-help">In the race menu, use LB / RB to change circuits, ↑ ↓ to move, and ← → to adjust a setting. A selects, B goes back and Y opens Gamepad. Press + to start or resume.</p>
+<p class="config-help">Select Test inputs to check the controls without navigating. If an input looks wrong, use Map controls. Your settings are saved in this browser.</p>
+</dialog>
 <div id="config" hidden role="dialog" aria-modal="true" aria-labelledby="configTitle"><div class="config-panel">
 <div class="config-head"><div><div class="eyebrow accent">APEX // SIMULATOR</div><h2 id="configTitle">Settings</h2></div><button id="configClose" aria-label="Close settings">✕</button></div>
 <div class="config-grid">
@@ -4226,7 +4274,7 @@ function ui(show){for(let n of ['hud','buttons','telemetry','touch'])$(n).classL
 function start(){totalLaps=+$('laps').value;trial=$('mode').value==='trial';player=car(trial?-5:-75,trial?0:2.7,0);opponents=[];if(!trial)for(let i=0;i<7;i++){let c=car(-12-i*9,i%2?2.7:-2.7,i+1);c.factor=+$('difficulty').value*(.96+i*.011);c.base=c.l;opponents.push(c)}running=true;paused=false;finished=false;countdown=3.5;elapsed=0;lapStart=0;best=Infinity;player.lastLap=0;keys={};$('resume').classList.add('hidden');$('pause').textContent='PAUSE';$('best').textContent='BEST —';ui(true);updateHUD()}
 function timefmt(t){let m=Math.floor(t/60),s=(t%60).toFixed(3).padStart(6,'0');return `${m}:${s}`}
 function targetSpeed(c){let curv=0;for(let d=4;d<Math.min(140,20+c.v*c.v/38);d+=8){let k=Math.abs(sample(c.s+d).curv);let allowed=Math.sqrt(29/Math.max(k,.0035));let future=Math.sqrt(allowed*allowed+2*17*d);if(!curv||future<curv)curv=future}return Math.min(91*c.factor,curv*c.factor)}
-function update(dt){if(countdown>0){countdown-=dt;$('message').textContent=countdown>0?Math.ceil(countdown):'GO!';return}if(elapsed<.8)$('message').textContent='GO!';else $('message').textContent='';elapsed+=dt;let p=sample(player.s),gas=keys.gas?1:0,brake=keys.brake?1:0,steer=clamp((keys.right?1:0)-(keys.left?1:0)+(gyro?tilt:0),-1,1),off=Math.abs(player.l)>7,grass=Math.abs(player.l)>8.4;let corner=Math.abs(p.curv);let max=92;let a=gas*(15.8*(1-player.v/max)+1.2)-brake*30-.30-.00013*player.v*player.v;if(grass)a-=9+player.v*.16;if(!gas&&!brake)a-=.75;player.v=clamp(player.v+a*dt,0,max);if(grass)player.v=Math.min(player.v,47); // road-following assist, steering changes lateral position; tight corners punish overspeed
+function update(dt){if(countdown>0){countdown-=dt;$('message').textContent=countdown>0?Math.ceil(countdown):'GO!';return}if(elapsed<.8)$('message').textContent='GO!';else $('message').textContent='';elapsed+=dt;let p=sample(player.s),gas=keys.gas?1:racePad.gas,brake=keys.brake?1:racePad.brake,steer=clamp((keys.right?1:0)-(keys.left?1:0)+racePad.steer+(gyro&&!racePad.active?tilt:0),-1,1),off=Math.abs(player.l)>7,grass=Math.abs(player.l)>8.4;let corner=Math.abs(p.curv);let max=92;let a=gas*(15.8*(1-player.v/max)+1.2)-brake*30-.30-.00013*player.v*player.v;if(grass)a-=9+player.v*.16;if(!gas&&!brake)a-=.75;player.v=clamp(player.v+a*dt,0,max);if(grass)player.v=Math.min(player.v,47); // road-following assist, steering changes lateral position; tight corners punish overspeed
 let desired=-steer*(.12+.29*(1-player.v/120));player.heading=mix(player.heading,desired,1-Math.exp(-dt*5));let drift=clamp(p.curv*player.v*player.v/29,-2,2);let lateral=player.v*Math.sin(player.heading)-Math.sign(drift)*Math.max(0,Math.abs(drift)-.82)*Math.min(12,player.v*.24);player.l+=lateral*dt;player.s+=player.v*Math.max(.35,Math.cos(player.heading))*dt/Math.max(.72,1-p.curv*player.l);if(Math.abs(player.l)>13){player.l=Math.sign(player.l)*13;player.v*=Math.pow(.50,dt*6);player.heading*=.6}if(player.s>=0&&player.lastLap===0&&lapStart===0)lapStart=elapsed;let completed=Math.max(0,Math.floor(player.s/length));if(completed>player.lastLap){let lap=elapsed-lapStart;if(lap<best){best=lap;$('best').textContent='BEST '+timefmt(best);try{let k='apex-best-'+track.name;let old=+localStorage.getItem(k)||Infinity;if(lap<old)localStorage.setItem(k,lap)}catch(e){}}lapStart=elapsed;player.lastLap=completed;if(completed>=totalLaps){player.done=true;player.finish=elapsed;finishRace();return}}
 for(let c of opponents){if(c.done)continue;let cp=sample(c.s),target=targetSpeed(c);let accel=clamp((target-c.v)*2,-24,11.5);c.v=clamp(c.v+accel*dt,0,91);let goal=c.base;for(let other of opponents){if(other!==c&&other.s-c.s>0&&other.s-c.s<16&&Math.abs(other.l-c.l)<2.1)goal=other.l>0?-3.8:3.8}if(player.s-c.s>0&&player.s-c.s<18&&Math.abs(player.l-c.l)<2.5)goal=player.l>0?-3.6:3.6;c.l=mix(c.l,goal,1-Math.exp(-dt*1.1));c.s+=c.v*dt/Math.max(.75,1-cp.curv*c.l);if(c.s>=totalLaps*length){c.done=true;c.finish=elapsed}}
 for(let c of opponents){let ds=mod(c.s-player.s+length/2,length)-length/2,dl=c.l-player.l;if(Math.abs(ds)<4.3&&Math.abs(dl)<2.0){player.v=Math.min(player.v,c.v*.78+3);player.l=clamp(player.l-(Math.sign(dl)||1)*dt*2.4,-13,13)}}$('warning').textContent=grass?'OFF TRACK · GRIP LOSS':off?'TRACK LIMITS':Math.abs(drift)>1.15?'BRAKE · CORNER SPEED':'';if(volume&&osc){osc.frequency.setTargetAtTime(45+player.v*2.0+(player.v%12)*4,audio.currentTime,.10);gain.gain.setTargetAtTime(gas?.055:.022,audio.currentTime,.1)}}
@@ -4235,7 +4283,7 @@ function racePosition(){return 1+opponents.filter(c=>player.done?(c.done&&c.fini
 function placeSpeed(){const b=document.body;b.classList.toggle('cam-out',cameraMode!==1);const box=$('hud').firstElementChild.getBoundingClientRect();if(box.height)b.style.setProperty('--under',Math.round(box.bottom+8)+'px')}
 const tagEls=ROSTER.map((n,i)=>{const e=document.createElement('div');e.className='tag';e.textContent=n;e.style.borderColor=TAG[i];e.hidden=true;$('tags').append(e);return e});
 function drawTags(cars){const on=(running||paused)&&!finished&&settings.showHUD&&$('menu').classList.contains('hidden'),w=canvas.clientWidth,h=canvas.clientHeight,m=gfx.cam.matrixWorldInverse.elements,P=gfx.cam.projectionMatrix.elements;const seen=new Set(),put=[],ey=gfx.cam.position,near=[...cars].sort((a,b)=>Math.hypot(a.x-ey.x,a.z-ey.z)-Math.hypot(b.x-ey.x,b.z-ey.z));if(on)for(const c of near){if(c.player)continue;const y=c.y+1.45,vx=m[0]*c.x+m[4]*y+m[8]*c.z+m[12],vy=m[1]*c.x+m[5]*y+m[9]*c.z+m[13],d=-(m[2]*c.x+m[6]*y+m[10]*c.z+m[14]);if(d<3||d>110)continue;const X=vx*P[0]/d,Y=vy*P[5]/d;if(Math.abs(X)>1||Math.abs(Y)>1)continue;const px=(X+1)*w/2,py=(1-Y)*h/2,tw=20+ROSTER[c.index].length*7;/* nearest car wins when labels would overlap */if(put.some(q=>Math.abs(q[0]-px)<(q[2]+tw)/2&&Math.abs(q[1]-py)<20))continue;put.push([px,py,tw]);const e=tagEls[c.index];seen.add(c.index);e.hidden=false;e.style.opacity=Math.min(1,(110-d)/30);e.style.zIndex=200-Math.round(d);e.style.transform=`translate(${((X+1)*w/2).toFixed(1)}px,${((1-Y)*h/2).toFixed(1)}px) translate(-50%,-100%)`}tagEls.forEach((e,i)=>{if(!seen.has(i))e.hidden=true})}
-function updateHUD(){if(!player)return;$('pos').innerHTML=trial?'TT':`${String(racePosition()).padStart(2,'0')}<span class="small"> / 08</span>`;$('lap').textContent=`${Math.min(totalLaps,player.lastLap+1)} / ${totalLaps}`;$('clock').textContent=timefmt(Math.max(0,elapsed-lapStart));$('speed').textContent=mph(player.v);let g=player.v<1?0:Math.min(8,Math.floor(player.v/12)+1);$('gear').textContent=g||'N';$('rpm').style.width=(g?25+75*(player.v%12)/12:0)+'%';$('status').textContent=gyro?'TILT STEERING ON':trial?'NORRIS · TIME TRIAL':'NORRIS · CAR 1';drawMap()}
+function updateHUD(){if(!player)return;$('pos').innerHTML=trial?'TT':`${String(racePosition()).padStart(2,'0')}<span class="small"> / 08</span>`;$('lap').textContent=`${Math.min(totalLaps,player.lastLap+1)} / ${totalLaps}`;$('clock').textContent=timefmt(Math.max(0,elapsed-lapStart));$('speed').textContent=mph(player.v);let g=player.v<1?0:Math.min(8,Math.floor(player.v/12)+1);$('gear').textContent=g||'N';$('rpm').style.width=(g?25+75*(player.v%12)/12:0)+'%';$('status').textContent=racePad.active?'GAMEPAD · '+(trial?'TIME TRIAL':'GRAND PRIX'):gyro?'TILT STEERING ON':trial?'NORRIS · TIME TRIAL':'NORRIS · CAR 1';drawMap()}
 function resize(){let scale=settings.resolution==='auto'?adaptiveScale:+settings.resolution;let r=Math.min(devicePixelRatio||1,gfx?2:1)*scale,w=Math.max(1,Math.round(canvas.clientWidth*r)),h=Math.max(1,Math.round(canvas.clientHeight*r));let cap=gfx?3840:1280,ratio=Math.min(1,cap/w,cap/h);w=Math.max(1,Math.round(w*ratio));h=Math.max(1,Math.round(h*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}let eyeSm=null,lookSm=null;
 let camYaw=null,camBump=0;
 function angleTo(a,b){return mod(b-a+Math.PI,TAU)-Math.PI}
@@ -4257,12 +4305,351 @@ let xx=Math.floor(eye[0]/45),zz=Math.floor(eye[2]/45),radius=Math.ceil(Math.min(
 
 const rainCanvas=$('rainView'),rainCtx=rainCanvas.getContext('2d');let drops=[],rainSeed=rng(126);
 function renderRain(dt){if(settings.weather!=='wet'){rainCanvas.style.display='none';return}rainCanvas.style.display='block';let w=Math.max(1,rainCanvas.clientWidth),h=Math.max(1,rainCanvas.clientHeight);if(rainCanvas.width!==w||rainCanvas.height!==h){rainCanvas.width=w;rainCanvas.height=h;drops=[]}let count=[75,130,220,320][qualityConfig().detail],speed=player?player.v:0;while(drops.length<count)drops.push([rainSeed()*w,rainSeed()*h,.4+rainSeed()*.9]);drops.length=count;rainCtx.clearRect(0,0,w,h);rainCtx.strokeStyle='rgba(205,223,236,.36)';rainCtx.lineWidth=.8;rainCtx.beginPath();for(let d of drops){let fall=(270+speed*4)*d[2],wind=(80+speed*.6)*d[2],len=(12+speed*.13)*d[2];d[0]-=wind*dt;d[1]+=fall*dt;if(d[1]>h+40||d[0]<-40){d[0]=rainSeed()*(w+50);d[1]=-30}rainCtx.moveTo(d[0],d[1]);rainCtx.lineTo(d[0]+len*.23,d[1]-len)}rainCtx.stroke()}
-function loop(now){requestAnimationFrame(loop);const limit=+settings.fpsLimit;if(limit){const interval=1000/limit;if(nextDraw&&now<nextDraw-1.2)return;nextDraw=nextDraw&&now-nextDraw<interval*2?nextDraw+interval:now+interval}else nextDraw=0;let dt=clamp((now-last)/1000,0,.25);last=now;if(running&&!paused&&!finished&&!settingsOpen){let remaining=dt;while(remaining>0&&!finished){const stepDt=Math.min(remaining,1/60);update(stepDt);remaining-=stepDt}updateHUD()}render(Math.min(dt,.10));renderRain(dt);frameCount++;if(now-fpsSince>=750){fpsNow=frameCount*1000/(now-fpsSince);fpsSmooth=fpsSmooth*.55+fpsNow*.45;frameCount=0;fpsSince=now;let info=Math.round(fpsNow)+' FPS · '+canvas.width+'×'+canvas.height+' · '+effectiveQuality().toUpperCase()+' · '+(gfx?'three.js · '+(gfx.stats?gfx.stats.calls+' draws · '+Math.round(gfx.stats.triangles/1000)+'k tris':''):'CPU fallback');$('perf').textContent=info;$('configStats').textContent=info}if(settings.resolution==='auto'&&now-lastTune>1600&&!settingsOpen){lastTune=now;let target=Math.min(limit||60,60),top=qualityConfig().scale;if(fpsSmooth<target*.82){if(adaptiveScale<=.56&&settings.quality==='auto'&&fpsSmooth<target*.6&&effectiveQuality()!=='low'&&running){autoDrop++;adaptiveScale=qualityConfig().scale;applyDisplay()}else adaptiveScale=Math.max(.5,adaptiveScale*.86)}else if(fpsSmooth>target*.96)adaptiveScale=Math.min(top,adaptiveScale+.06)}}
+const fsBt = {raw:null, key:"", custom:null, capture:null, test:false, note:"", model:""};
+const fsBtLabels=["A","B","X","Y","LB","RB","LT","RT","− / View","+ / Menu","LS","RS","↑","↓","←","→"];
+function fsBtId(p){return [p.id,p.mapping,p.axes.length,p.buttons.length].join("|")}
+function fsBtModel(p){
+  if(p.mapping==="standard")return "Standard";
+  if(/8bitdo|2dc8/i.test(p.id)){
+    if(p.axes.length>=10&&p.buttons.length>=15)return "8BitDo Bluetooth";
+    if(p.axes.length>=6&&p.buttons.length>=15)return "8BitDo compact";
+  }
+  if(!p.mapping&&p.axes.length===4&&p.buttons.length>=16)return "Xbox layout";
+  return "";
+}
+function fsBtButton(v){
+  const value=Math.max(0,Math.min(1,Number(v)||0));
+  return {value,pressed:value>.5};
+}
+function fsBtRead(p,model,custom){
+  if(!custom&&(model==="Standard"||model==="Xbox layout"))return p;
+  const axes=[0,0,0,0],buttons=Array.from({length:16},()=>fsBtButton(0));
+  if(custom){
+    for(let i=0;i<20;i++){
+      const b=custom[i];if(!b)continue;
+      const v=p.axes[b.i]||0;
+      const n=b.type==="button"?p.buttons[b.i]?.value||0:
+        b.type==="hat"?Number(Math.abs(v-b.end)<.095):
+        (v-b.base)/(b.end-b.base);
+      if(i<4)axes[i]=Math.max(-1,Math.min(1,n));
+      else buttons[i-4]=fsBtButton(n);
+    }
+  }else if(model){
+    const windows=model==="8BitDo Bluetooth";
+    axes.splice(0,4,...[0,1,2,windows?5:3].map(i=>p.axes[i]||0));
+    [0,1,3,4,6,7,8,9,10,11,13,14].forEach((n,i)=>{if(p.buttons[n])buttons[i]=p.buttons[n]});
+    const lt=p.axes[windows?3:5],rt=p.axes[4];
+    if(lt!==0||rt!==0||p.axes[9]>1){
+      buttons[6]=fsBtButton((lt+1)/2);
+      buttons[7]=fsBtButton((rt+1)/2);
+    }
+    if(windows){
+      const h=p.axes[9];
+      if(h!==0&&h>=-1&&h<=1){
+        const d=Math.round((h+1)*3.5);
+        [0,4,6,2].forEach((angle,i)=>{
+          const delta=Math.abs(d-angle);
+          buttons[12+i]=fsBtButton(delta<=1||delta===7);
+        });
+      }
+    }else if(p.axes.length>=8){
+      [p.axes[7]<-.5,p.axes[7]>.5,p.axes[6]<-.5,p.axes[6]>.5].forEach((v,i)=>buttons[12+i]=fsBtButton(v));
+    }else if(p.buttons.length>=19){
+      for(let i=0;i<4;i++)buttons[12+i]=p.buttons[15+i];
+    }
+  }
+  return {axes,buttons,id:p.id,index:p.index,mapping:p.mapping};
+}
+function fsBtSync(){
+  if(!$("btTools"))return;
+  const busy=!!fsBt.capture, off=!fsBt.raw;
+  for(const id of ["btLearn","btReset","btTest"]){
+    $(id).hidden=busy||fsBt.test&&id!=="btTest";
+    $(id).disabled=off||id==="btReset"&&!fsBt.custom;
+  }
+  $("btTest").textContent=fsBt.test?"Done testing":"Test inputs";
+  $("btCancel").hidden=$("btSkip").hidden=!busy;
+  $("btMessage").textContent=fsBt.note;
+  if(off)$("btReadout").textContent="Waiting for a controller";
+}
+function fsBtUpdate(p){
+  if(!$("btReadout"))return;
+  const pct=n=>Math.abs(n)<.06?0:Math.round(n*100);
+  const [x,y,z,w]=p.axes.map(pct);
+  const keys=fsBtLabels.filter((_,i)=>p.buttons[i]?.pressed).join(" ");
+  const str="L "+x+" / "+y+"    R "+z+" / "+w+"\nButtons   "+(keys||"—");
+  if($("btReadout").textContent!==str)$("btReadout").textContent=str;
+}
+function fsBtFinish(note){
+  fsBt.capture=null;fsBt.test=false;fsBt.note=note;racePad.rearm=true;fsBtSync();
+}
+function fsBtSave(data){
+  fsBt.custom=data;
+  let stored=true;
+  try{
+    const key="f1sim.bindings.1:"+fsBt.key;
+    if(data)localStorage.setItem(key,JSON.stringify(data));else localStorage.removeItem(key);
+  }catch{stored=false}
+  fsBtFinish((data?"Mapping saved":"Default layout restored")+(stored?".":" for this session only."));
+  racePad.status="";
+}
+function fsBtStep(){
+  const c=fsBt.capture;
+  if(c.list.length>=20){fsBtSave(c.list);return}
+  c.ready=false;c.start=0;
+  fsBt.note="Release all controls…";fsBtSync();
+}
+function fsBtSample(p){
+  const c=fsBt.capture;
+  if(!c)return;
+  const now=performance.now(),i=c.list.length;
+  const buttons=p.buttons.findIndex(b=>b.pressed||b.value>.65);
+  const axes=Array.from(p.axes);
+  if(!c.ready){
+    const neutral=buttons<0&&(!c.rest||axes.every((v,k)=>Math.abs(v-c.rest[k])<.24));
+    if(!neutral){c.start=0;return}
+    if(!c.start)c.start=now;
+    if(now-c.start<250)return;
+    c.rest=axes;c.ready=true;
+    const prompt=["Move left stick fully right","Pull left stick fully down","Move right stick fully right","Pull right stick fully down"][i]||
+      (i>=16?"Press D-pad ":i===10||i===11?"Squeeze fully · ":"Press ")+fsBtLabels[i-4];
+    fsBt.note=(i+1)+" / 20   "+prompt;fsBtSync();return;
+  }
+  let binding=null;
+  if(i>=4&&buttons>=0)binding={type:"button",i:buttons};
+  if(i<4||i===10||i===11||i>=16){
+    for(let j=0;j<axes.length;j++){
+      const base=c.rest[j],v=axes[j],delta=Math.abs(v-base);
+      if(i>=16&&delta>.12&&(Math.abs(base)>1||j===9)){
+        binding={type:"hat",i:j,base,end:v};break;
+      }
+      if(delta<(Math.abs(base)>.75?1.6:.82)&&!((i===10||i===11)&&delta>.4&&buttons>=0))continue;
+      binding={type:"axis",i:j,base,end:Math.sign(v-base)};break;
+    }
+  }
+  if(!binding)return;
+  if(c.list.some(b=>b&&b.i===binding.i&&b.type===binding.type&&b.end===binding.end)){
+    fsBt.note="Already mapped. Release and try again.";c.ready=false;c.start=0;fsBtSync();return;
+  }
+  c.list.push(binding);fsBtStep();
+}
+document.addEventListener("click",event=>{
+  const id=event.target.closest?.("#btTools button")?.id;
+  if(!id||!fsBt.raw)return;
+  clearPadFocus();
+  if(id==="btLearn"){
+    fsBt.capture={list:[],rest:null};fsBtStep();
+  }else if(id==="btCancel")fsBtFinish("Mapping canceled.");
+  else if(id==="btReset")fsBtSave(null);
+  else if(id==="btSkip"&&fsBt.capture){fsBt.capture.list.push(null);fsBtStep()}
+  else if(id==="btTest"){
+    if(fsBt.test)fsBtFinish("");
+    else{fsBt.test=true;fsBt.exitTime=0;fsBt.note="Move sticks and press buttons. Hold Menu for one second or select Done testing to finish.";fsBtSync()}
+  }
+});
+
+// Race controls use normalized Gamepad values. Read once per display frame,
+// then keep the same pedal pressure through all physics substeps.
+const racePad={id:null,status:"",active:false,mask:0,rearm:false,blocked:0,dir:0,repeat:0,
+  lost:false,focus:null,screen:"",steer:0,gas:0,brake:0,sleep:false,center:false};
+const padPanel=$("padPanel");
+function clearPadFocus(){
+  racePad.focus?.classList.remove("padFocus");
+  racePad.focus=null;
+}
+function padFocus(el){
+  clearPadFocus();
+  if(!el)return;
+  racePad.focus=el;
+  el.classList.add("padFocus");
+  el.focus({preventScroll:true});
+  el.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function clearPedals(){racePad.gas=racePad.brake=racePad.steer=0}
+function openPad(){
+  if(padPanel.open||settingsOpen)return;
+  if(running&&!paused)togglePause();
+  clearPadFocus();clearPedals();keys={};
+  fsBt.note="";fsBtSync();padPanel.showModal();padPanel.scrollTop=0;
+  racePad.rearm=true;
+}
+function closePad(){
+  clearPadFocus();fsBtFinish("");padPanel.close();keys={};
+}
+$("padMenu").onclick=openPad;
+$("padClose").onclick=closePad;
+padPanel.oncancel=e=>{e.preventDefault();closePad()};
+document.addEventListener("pointerdown",clearPadFocus,true);
+for(const id of ["padCurve","padZone"]){
+  const el=$(id),key="apex-"+id;
+  try{const v=localStorage.getItem(key);if(Array.from(el.options).some(o=>o.value===v))el.value=v}catch{}
+  el.onchange=()=>{try{localStorage.setItem(key,el.value)}catch{}};
+}
+function padHelp(status){
+  const connected=racePad.id!==null;
+  $("padMenu").classList.toggle("live",connected);
+  $("padConnection").textContent=status;
+  const help=$("padHelp");
+  help.hidden=!connected&&!racePad.lost;
+  help.classList.toggle("lost",!connected);
+  help.textContent=!connected?"Controller disconnected. Reconnect and press a button to continue.":
+    !fsBt.model&&!fsBt.custom?"Controller detected. Open Gamepad and select Map controls.":
+    "LB / RB  Circuit   ·   ↑ ↓  Navigate   ·   ← →  Adjust   ·   A  Select   ·   Y  Gamepad   ·   +  Start / resume";
+  fsBtSync();
+}
+function padSelect(el,step){
+  el.selectedIndex=(el.selectedIndex+step+el.options.length)%el.options.length;
+  el.dispatchEvent(new Event("change",{bubbles:true}));
+}
+function padNodes(root){
+  return Array.from(root.querySelectorAll("button,select,input")).filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length);
+}
+function padNavigate(hit,dir,screen){
+  const side=dir===15?1:dir===14?-1:0, vertical=dir===13?1:dir===12?-1:0;
+  const main=screen==="menu",panel=screen==="pad";
+  if(panel&&(hit(1)||hit(9)||hit(3))){closePad();return}
+  if(screen==="settings"){
+    if(hit(1)||hit(9)){closeConfig(false);return}
+    if(hit(3)){closeConfig(true);return}
+  }
+  if(main){
+    if(hit(3)){openPad();return}
+    if(hit(2)){openConfig();return}
+    if(hit(9)||hit(1)&&paused){$(paused?"resume":"start").click();return}
+    if(hit(1)){clearPadFocus();return}
+  }
+  const list=main?padNodes($("menu")).filter(el=>!el.classList.contains("track")):
+    padNodes(panel?padPanel:$("config"));
+  const el=list.includes(racePad.focus)?racePad.focus:null;
+  if(main&&!paused&&(hit(4)||hit(5)||!el&&side)){
+    const delta=hit(4)?-1:hit(5)?1:side;
+    const card=$("cards").children[(selected+delta+tracks.length)%tracks.length];
+    card.scrollIntoView({block:"nearest"});card.click();return;
+  }
+  if(vertical||side&&el?.tagName!=="SELECT"){
+    const delta=vertical||side;
+    const first=main?$(paused?"resume":vertical<0?"difficulty":"start"):panel?$("btTest"):$("quality");
+    const index=el?list.indexOf(el)+delta:Math.max(0,list.indexOf(first));
+    padFocus(list[(index+list.length)%list.length]);return;
+  }
+  if(el?.tagName==="SELECT"&&(side||hit(0))){padSelect(el,side||1);return}
+  if(hit(0)){
+    if(el)el.click();
+    else if(main)$(paused?"resume":"start").click();
+    else padFocus(panel&&!$("btTest").disabled?$("btTest"):list[0]);
+  }
+}
+function padMeters(steer,gas,brake){
+  const pc=v=>Math.round(v*100)+"%";
+  $("padTurnVal").textContent=pc(steer);
+  $("padSteer").style.left=pc((steer+1)/2);
+  $("padGasVal").textContent=$("padGas").style.width=pc(gas);
+  $("padBrakeVal").textContent=$("padBrake").style.width=pc(brake);
+}
+function padSteering(v){
+  const d=+$("padZone").value;
+  return Math.sign(v)*Math.pow(clamp((Math.abs(v)-d)/(1-d),0,1),+$("padCurve").value);
+}
+function padPedal(b){return clamp(((b?.value??(b?.pressed?1:0))-.035)/.965,0,1)}
+function padSuspend(){
+  racePad.sleep=true;racePad.rearm=true;clearPedals();
+  if(racePad.active&&running&&!paused&&!finished)togglePause();
+}
+window.addEventListener("blur",padSuspend);
+window.addEventListener("focus",()=>{racePad.sleep=false;racePad.rearm=true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)padSuspend();else racePad.sleep=false});
+function pollRacePad(now){
+  clearPedals();
+  let pads=[],blocked=!navigator.getGamepads;
+  try{pads=navigator.getGamepads?.()||[]}catch{blocked=true}
+  let first=null,raw=null,active=null;
+  const engaged=p=>p.buttons.some(b=>b.pressed||b.value>.5)||Math.abs(p.axes[0]||0)>.45;
+  for(const p of pads){
+    if(!p||p.connected===false||!fsBtModel(p)&&p.buttons.length<4)continue;
+    first??=p;
+    if(p.index===racePad.id&&fsBtId(p)===fsBt.key)raw=p;
+    if(engaged(p))active??=p;
+  }
+  if(!raw&&racePad.id!==null){
+    if(racePad.active&&running&&!paused&&!finished)togglePause();
+    racePad.id=null;racePad.lost=true;racePad.active=false;racePad.mask=0;
+    fsBt.raw=fsBt.custom=null;fsBtFinish("");clearPadFocus();padMeters(0,0,0);
+  }
+  if(!raw||active&&active!==raw&&!engaged(raw)&&!fsBt.test&&!fsBt.capture&&(!racePad.active||!running||paused))raw=active||raw||first;
+  const changed=raw&&raw.index!==racePad.id;
+  if(changed){
+    racePad.id=raw.index;racePad.mask=racePad.blocked=racePad.dir=0;
+    racePad.rearm=!!racePad.lost;racePad.lost=false;
+    fsBt.key=fsBtId(raw);fsBt.model=fsBtModel(raw);fsBt.custom=null;fsBt.note="";
+    try{
+      const saved=JSON.parse(localStorage.getItem("f1sim.bindings.1:"+fsBt.key));
+      if(Array.isArray(saved)&&saved.length===20)fsBt.custom=saved;
+    }catch{}
+  }
+  fsBt.raw=raw;
+  const status=blocked?"Gamepad access unavailable. Open F1Sim directly over HTTPS.":
+    raw?(fsBt.custom?"Custom":fsBt.model||"Mapping needed")+" · "+(raw.id||"Gamepad"):
+    "Pair your 8BitDo or Xbox controller, then press a button with this page in focus.";
+  if(changed||racePad.status!==status){racePad.status=status;padHelp(status)}
+  if(!raw||document.hidden||racePad.sleep)return;
+  const pad=fsBtRead(raw,fsBt.model,fsBt.custom);
+  const screen=padPanel.open?"pad":settingsOpen?"settings":!$("menu").classList.contains("hidden")?"menu":running&&!finished?"race":"finish";
+  const x=pad.axes[0]||0,y=pad.axes[1]||0;
+  const steer=padSteering(x),gas=padPedal(pad.buttons[7]),brake=padPedal(pad.buttons[6]);
+  let mask=0;
+  for(let i=0;i<16;i++)if(pad.buttons[i]?.pressed||pad.buttons[i]?.value>.5)mask|=1<<i;
+  if(screen!==racePad.screen){
+    if(racePad.screen)racePad.rearm=true;
+    clearPadFocus();racePad.screen=screen;
+  }
+  if(screen==="pad"){
+    fsBtUpdate(pad);padMeters(steer,gas,brake);
+    if(fsBt.capture){fsBtSample(raw);return}
+    if(fsBt.test){
+      if(mask&(1<<9)){
+        if(!fsBt.exitTime)fsBt.exitTime=now;
+        if(now-fsBt.exitTime>1000)fsBtFinish("");
+      }else fsBt.exitTime=0;
+      return;
+    }
+    if(Math.abs(pad.axes[3]||0)>.3)padPanel.scrollTop+=pad.axes[3]*10;
+  }
+  if(!fsBt.model&&!fsBt.custom)return;
+  if(racePad.rearm||!$("loading").hidden){
+    racePad.rearm=false;racePad.mask=racePad.blocked=mask;racePad.dir=0;
+    racePad.center=Math.abs(x)>.45||Math.abs(y)>.45;return;
+  }
+  const edges=mask&~racePad.mask;
+  racePad.mask=mask;racePad.blocked&=mask;
+  const held=i=>!!(mask&~racePad.blocked&(1<<i)),hit=i=>!!(edges&(1<<i));
+  if(Math.max(Math.abs(x),Math.abs(y))<.3)racePad.center=false;
+  if(edges||steer||gas||brake)racePad.active=true;
+  if(screen==="finish")return;
+  if(screen!=="race"){
+    const dir=[12,13,14,15].find(held)||(!racePad.center&&Math.max(Math.abs(x),Math.abs(y))>.6?
+      Math.abs(x)>Math.abs(y)?x>0?15:14:y>0?13:12:0);
+    const repeat=dir&&(dir!==racePad.dir||now>=racePad.repeat);
+    if(repeat)racePad.repeat=now+(dir===racePad.dir?180:425);
+    racePad.dir=dir;
+    if(edges||repeat)padNavigate(hit,repeat?dir:0,screen);
+    return;
+  }
+  if(hit(9)){togglePause();return}
+  if(hit(8)){openConfig();return}
+  if(hit(3))$("cam").click();
+  if(hit(2)){settings.showHUD=!settings.showHUD;applyDisplay();saveSettings()}
+  racePad.gas=held(0)?1:gas;
+  racePad.brake=held(1)?1:brake;
+  racePad.steer=clamp((racePad.center?0:steer)+Number(held(15))-Number(held(14)),-1,1);
+}
+fsBtSync();
+
+function loop(now){requestAnimationFrame(loop);pollRacePad(now);const limit=+settings.fpsLimit;if(limit){const interval=1000/limit;if(nextDraw&&now<nextDraw-1.2)return;nextDraw=nextDraw&&now-nextDraw<interval*2?nextDraw+interval:now+interval}else nextDraw=0;let dt=clamp((now-last)/1000,0,.25);last=now;if(running&&!paused&&!finished&&!settingsOpen){let remaining=dt;while(remaining>0&&!finished){const stepDt=Math.min(remaining,1/60);update(stepDt);remaining-=stepDt}updateHUD()}render(Math.min(dt,.10));renderRain(dt);frameCount++;if(now-fpsSince>=750){fpsNow=frameCount*1000/(now-fpsSince);fpsSmooth=fpsSmooth*.55+fpsNow*.45;frameCount=0;fpsSince=now;let info=Math.round(fpsNow)+' FPS · '+canvas.width+'×'+canvas.height+' · '+effectiveQuality().toUpperCase()+' · '+(gfx?'three.js · '+(gfx.stats?gfx.stats.calls+' draws · '+Math.round(gfx.stats.triangles/1000)+'k tris':''):'CPU fallback');$('perf').textContent=info;$('configStats').textContent=info}if(settings.resolution==='auto'&&now-lastTune>1600&&!settingsOpen){lastTune=now;let target=Math.min(limit||60,60),top=qualityConfig().scale;if(fpsSmooth<target*.82){if(adaptiveScale<=.56&&settings.quality==='auto'&&fpsSmooth<target*.6&&effectiveQuality()!=='low'&&running){autoDrop++;adaptiveScale=qualityConfig().scale;applyDisplay()}else adaptiveScale=Math.max(.5,adaptiveScale*.86)}else if(fpsSmooth>target*.96)adaptiveScale=Math.min(top,adaptiveScale+.06)}}
 function togglePause(){if(!running||finished)return;paused=!paused;keys={};$('resume').classList.toggle('hidden',!paused);$('menutext').textContent=paused?'Race paused · '+track.name:'Four legendary circuits. Eight cars. One podium.';ui(!paused);if(paused)$('message').textContent='';if(volume&&gain)gain.gain.setTargetAtTime(paused?0:.02,audio.currentTime,.05)}
 $('start').onclick=()=>{eyeSm=null;start()};$('resume').onclick=()=>{if(paused)togglePause()};$('pause').onclick=togglePause;$('cam').onclick=()=>{cameraMode=(cameraMode+1)%3;settings.cameraSetting=String(cameraMode);saveSettings();eyeSm=null;$('cam').textContent=['CHASE','COCKPIT','TV CAM'][cameraMode];placeSpeed()};
-function orient(e){if(!gyro)return;let angle=screen.orientation?.angle??window.orientation??0;let axis=angle===90?e.beta:angle===270||angle===-90?-e.beta:e.gamma;if(axis==null)return;if(baseline===null)baseline=axis;let delta=axis-baseline;tilt=clamp(delta/24,-1,1)}window.addEventListener('deviceorientation',orient);window.addEventListener('orientationchange',()=>{baseline=null;tilt=0});$('gyro').onclick=async()=>{if(gyro){gyro=false;tilt=0;$('gyro').textContent='TILT OFF';return}try{if(typeof DeviceOrientationEvent==='undefined')throw Error('unsupported');if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('denied');gyro=true;baseline=null;tilt=0;$('gyro').textContent='TILT ON';setTimeout(()=>{if(gyro&&baseline===null){gyro=false;$('gyro').textContent='NO SENSOR';}},2000)}catch(e){$('gyro').textContent='TILT UNAVAILABLE'}};
+function orient(e){if(!gyro)return;let angle=screen.orientation?.angle??window.orientation??0;let axis=angle===90?e.beta:angle===270||angle===-90?-e.beta:e.gamma;if(axis==null)return;if(baseline===null)baseline=axis;let delta=axis-baseline;tilt=clamp(delta/24,-1,1)}window.addEventListener('deviceorientation',orient);window.addEventListener('orientationchange',()=>{baseline=null;tilt=0});$('gyro').onclick=async()=>{if(gyro){gyro=false;tilt=0;$('gyro').textContent='TILT OFF';return}try{if(typeof DeviceOrientationEvent==='undefined')throw Error('unsupported');if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('denied');racePad.active=false;gyro=true;baseline=null;tilt=0;$('gyro').textContent='TILT ON';setTimeout(()=>{if(gyro&&baseline===null){gyro=false;$('gyro').textContent='NO SENSOR';}},2000)}catch(e){$('gyro').textContent='TILT UNAVAILABLE'}};
 $('sound').onclick=async()=>{try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();gain=audio.createGain();osc.type='sawtooth';osc.frequency.value=55;gain.gain.value=0;osc.connect(gain);gain.connect(audio.destination);osc.start()}await audio.resume();volume=!volume;gain.gain.setTargetAtTime(volume?.02:0,audio.currentTime,.08);$('sound').textContent=volume?'SOUND ON':'SOUND OFF'}catch(e){$('sound').textContent='NO AUDIO'}};
-const mapKey={ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'brake'};window.addEventListener('keydown',e=>{if(settingsOpen&&e.key!=='Escape'&&e.key.toLowerCase()!=='o')return;let k=mapKey[e.key]||mapKey[e.key.toLowerCase()];if(k){e.preventDefault();keys[k]=true}if(e.repeat)return;if(e.key.toLowerCase()==='f')toggleFull();if(e.key.toLowerCase()==='o'){settingsOpen?closeConfig(false):openConfig();return}if(settingsOpen){if(e.key==='Escape')closeConfig(false);return}if(e.key.toLowerCase()==='h'){settings.showHUD=!settings.showHUD;applyDisplay();saveSettings()}if(e.key.toLowerCase()==='c')$('cam').click();if(e.key.toLowerCase()==='p'||e.key==='Escape')togglePause()});window.addEventListener('keyup',e=>{let k=mapKey[e.key]||mapKey[e.key.toLowerCase()];if(k)keys[k]=false});document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;b.classList.add('active')};let off=()=>{keys[k]=false;b.classList.remove('active')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off});window.addEventListener('blur',()=>{keys={}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause()});function saveSettings(){try{localStorage.setItem('apex-settings-v1',JSON.stringify(settings))}catch(e){}}
+const mapKey={ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'brake'};window.addEventListener('keydown',e=>{if(padPanel.open)return;if(settingsOpen&&e.key!=='Escape'&&e.key.toLowerCase()!=='o')return;let k=mapKey[e.key]||mapKey[e.key.toLowerCase()];if(k){e.preventDefault();racePad.active=false;keys[k]=true}if(e.repeat)return;if(e.key.toLowerCase()==='f')toggleFull();if(e.key.toLowerCase()==='o'){settingsOpen?closeConfig(false):openConfig();return}if(settingsOpen){if(e.key==='Escape')closeConfig(false);return}if(e.key.toLowerCase()==='h'){settings.showHUD=!settings.showHUD;applyDisplay();saveSettings()}if(e.key.toLowerCase()==='c')$('cam').click();if(e.key.toLowerCase()==='p'||e.key==='Escape')togglePause()});window.addEventListener('keyup',e=>{let k=mapKey[e.key]||mapKey[e.key.toLowerCase()];if(k)keys[k]=false});document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);racePad.active=false;keys[k]=true;b.classList.add('active')};let off=()=>{keys[k]=false;b.classList.remove('active')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off});window.addEventListener('blur',()=>{keys={}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause()});function saveSettings(){try{localStorage.setItem('apex-settings-v1',JSON.stringify(settings))}catch(e){}}
 function applyDisplay(){const pal=palette();$('rendererNotice').textContent=gfx?'Physically based renderer · '+effectiveQuality().toUpperCase()+' quality':'CPU compatibility renderer · turn on hardware acceleration for full graphics';canvas.style.background='linear-gradient('+pal.sky[0]+','+pal.sky[1]+' 65%,'+pal.sky[2]+')';document.body.classList.toggle('touch-off',settings.touchSetting==='off'||settings.touchSetting==='auto'&&!touchDevice());document.body.classList.toggle('hud-off',!settings.showHUD);$('perf').hidden=!settings.showFPS;cameraMode=+settings.cameraSetting;$('cam').textContent=['CHASE','COCKPIT','TV CAM'][cameraMode];eyeSm=null;placeSpeed()}
 function fillConfig(v){for(const k of Object.keys(defaults)){if(typeof defaults[k]==='boolean')$(k).checked=!!v[k];else $(k).value=v[k]}}
 function openConfig(){if(settingsOpen)return;settingsOpen=true;keys={};fillConfig(settings);$('config').hidden=false;$('configClose').focus();if(volume&&gain)gain.gain.setTargetAtTime(0,audio.currentTime,.05)}
