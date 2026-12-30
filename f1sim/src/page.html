@@ -36,7 +36,77 @@
 #padPanel .config-help{font-size:12px;margin-top:12px}
 .padFocus{outline:2px solid #8df5d2!important;outline-offset:3px;scroll-margin:10px}
 @media(max-width:600px){.menuheader{flex-wrap:wrap}.menuheader .quick button{font-size:10px;padding:6px 8px}.pad-map{grid-template-columns:1fr}#padPanel{padding:13px}#padMeters{gap:8px}#padMeters label{font-size:10px;flex-wrap:wrap}}
-</style></head><body><canvas id="view"></canvas><canvas id="rainView" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none"></canvas><div id="tags" aria-hidden="true"></div><div id="hud" class="hidden"><div class="hudbox"><div class="eyebrow">RACE POSITION</div><div class="big" id="pos">08<span class="small"> / 08</span></div><div class="eyebrow" style="margin-top:8px">LAP</div><div class="big" id="lap">1 / 3</div><div class="small" id="trackname"></div></div><div class="hudbox right"><div class="eyebrow">LAP TIME</div><div id="clock" style="font-size:21px;font-weight:900;font-variant-numeric:tabular-nums">0:00.000</div><div class="small" id="best">BEST —</div><canvas id="map" width="250" height="210"></canvas></div></div><div id="buttons" class="hidden"><button id="cam">CAMERA</button><button id="gyro">TILT OFF</button><button id="sound">SOUND OFF</button><button id="raceSettings" title="Settings (O)">SETTINGS</button><button id="raceFull" title="Fullscreen (F)">FULL</button><button id="pause">PAUSE</button></div><div id="telemetry" class="hidden"><div id="warning"></div><div><span class="speed" id="speed">0</span> <span class="small">MPH</span> <b class="accent" id="gear">N</b></div><div class="rpm"><i id="rpm"></i></div><div class="small" id="status">READY</div></div><div id="touch" class="hidden"><div class="cluster"><button class="drive" data-key="left">◀</button><button class="drive" data-key="right">▶</button></div><div class="cluster"><button class="drive pedal stop" data-key="brake">BRAKE</button><button class="drive pedal go" data-key="gas">THROTTLE</button></div></div><div id="message"></div><div id="menu"><div class="menuinner"><div class="menuheader"><div class="eyebrow accent">APEX MOTORSPORT // GRAND PRIX · V4.3</div><div class="quick"><button id="padMenu" title="Controller setup"><svg aria-hidden="true" viewBox="0 0 24 18"><path d="M7 3h10q3 0 4 5l1 6q-.6 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 4-5Z M5 8h5 M7.5 5.5v5 M15 9h.4 M18 7h.4"/></svg>GAMEPAD</button><button id="menuSettings">⚙ SETTINGS</button><button id="menuFull">⛶ FULLSCREEN</button></div></div><div class="brand">APEX<em>.</em><br>FORMULA</div><div id="rendererNotice" style="font-size:11px;color:#b5c7d8;margin:3px 0 6px"></div><div class="lead" id="menutext">Four legendary circuits. Eight cars. One podium.</div><div class="cards" id="cards"></div><div class="settings"><select id="laps"><option value="3">3 laps</option><option value="1">1 lap</option><option value="5">5 laps</option></select><select id="mode"><option value="race">Grand Prix</option><option value="trial">Time trial</option></select><select id="difficulty"><option value="0.90">Normal AI</option><option value="0.75">Rookie AI</option><option value="1.03">Expert AI</option></select><button class="launch" id="start">START RACE ›</button><button id="resume" class="hidden">RESUME</button></div><div id="padHelp" hidden role="status"></div><div class="hint">WASD / arrows · C camera · P pause · phone: touch pedals or enable tilt. Landscape recommended. · F fullscreen · O settings · H HUD<br>Drive as Lando Norris. Unofficial fan-made simulator, not affiliated with any driver, team or Formula 1 · real centerline data, illustrative scenery and physics.</div><div class="landscape-tip">Rotate your phone to landscape for the full racing view.</div></div></div>
+
+#hud{z-index:1}
+#tags{z-index:1}
+#hud .hudbox{backdrop-filter:blur(7px);background:linear-gradient(140deg,#081522ed,#091421bd)}
+#mapHolder{position:relative;pointer-events:auto;margin-top:6px}
+#map{width:clamp(207px,19.5vw,325px);height:auto;aspect-ratio:1.65}
+#mapToggle{display:block;background:transparent;padding:0;border:0;width:100%;cursor:zoom-in}
+#mapHolder.expanded{position:fixed;inset:0;margin:auto;width:min(84vw,110vh,820px);height:fit-content;background:#06101af5;padding:14px;border:1px solid #7794ad91;border-radius:12px;z-index:7}
+#mapHolder.expanded #map{width:100%}
+#mapHolder.expanded #mapToggle{cursor:zoom-out}
+#hud .right{backdrop-filter:none}
+#corner{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:linear-gradient(110deg,#07131ff2,#10243ae6);display:flex;align-items:center;gap:12px;border:1px solid #bdd8f445;border-left:4px solid var(--cue);border-radius:7px;padding:7px 13px;--cue:#82e5ff;font-size:13px;box-shadow:0 5px 20px #0004;font-variant-numeric:tabular-nums;white-space:nowrap}
+#corner[hidden],#damage[hidden]{display:none}
+#corner[data-kind=brake]{--cue:#ffdfad;background:#9c1827ed}
+#corner[data-kind=turn]{--cue:#6fffd5}
+#cueArrow{font:900 38px/1 system-ui;color:var(--cue)}
+.cueLine{display:flex;gap:20px;justify-content:space-between;align-items:center;font-weight:800}
+#cueName{font-size:16px;letter-spacing:.03em}
+#cueAction{font-weight:800;color:var(--cue)}
+#cueNext{font-weight:800}
+#energy{position:absolute;bottom:22px;left:16px;width:206px;padding:10px 13px;background:#071421e3;border-radius:8px;border:1px solid #c0e7ff35;--ers:#99ddff;pointer-events:auto;font-variant-numeric:tabular-nums}
+#energy[data-state=BOOST]{--ers:#fdd261}
+#energy[data-state=HARVEST]{--ers:#50f5bb}
+#energy[data-state=EMPTY]{--ers:#ff7767}
+.energyLine{display:flex;align-items:center;gap:10px;line-height:1}
+.energyLine b{font-size:12px;color:#adbfce;letter-spacing:2px}
+#energyPct{font-size:21px}
+#energySwitch{margin-left:auto;border:1px solid #95e5fe62;color:#c1edfa;font-size:11px;padding:6px 8px}
+.chargeTrack{height:7px;border-radius:3px;overflow:hidden;background:#34465a;margin:7px 0}
+#energyBar{display:block;background:var(--ers);width:80%;height:100%}
+#energyState{font-weight:800;font-size:12px;letter-spacing:.04em;color:var(--ers)}
+#damage{margin-top:6px;border-top:1px solid #ffffff36;padding-top:5px;font-size:11px;line-height:1.5;font-weight:800;color:#ffd085}
+#damage.critical{color:#ff8971}
+#impact{position:absolute;left:50%;top:31%;transform:translateX(-50%);font-size:16px;font-weight:900;text-align:center;letter-spacing:1px;text-shadow:0 2px 5px #000}
+#impact:not(:empty){background:#2c140de3;padding:7px 12px;border-radius:4px;color:#ffce73}
+#impact.heavy{background:#9f1727e6;color:white}
+#message.dnf{font-size:clamp(25px,6vw,66px);z-index:3}
+#boostTouch{background:#17696cdb;border-color:#8de7e2}
+#boostTouch.active{background:#e08e20}
+#buttons{max-width:calc(100% - 520px);width:max-content}
+body:not(.touch-off) #energy{bottom:116px}
+@media(max-width:1070px){#buttons{max-width:calc(100% - 380px)}#buttons button{padding:6px;font-size:9px}#corner{top:76px;left:46%}#map{width:187px}}
+@media(max-height:550px),(max-width:800px){
+ #map{width:clamp(136px,21vw,190px)}#hud{padding:6px}#hud .hudbox{padding:5px 8px}#hud .small{font-size:10px}#hud .big{font-size:22px}
+ #buttons{max-width:calc(100% - 360px);gap:3px;top:6px}
+ #energy{left:7px;width:147px;padding:5px 7px;bottom:12px}body:not(.touch-off) #energy{bottom:88px}
+ #energyPct{font-size:14px}#energySwitch{padding:4px}#energyState,#damage{font-size:10px}#damage{margin-top:2px;padding-top:2px}
+ .chargeTrack{margin:4px 0;height:4px}#corner{padding:4px 7px;gap:6px;top:60px;font-size:10px;left:47%}#cueArrow{font-size:24px}#cueName{font-size:12px}
+ #touch .cluster{gap:4px}#touch{left:7px;right:7px}#touch .pedal{width:56px}
+ .cam-out:not(.touch-off) #telemetry{left:auto;right:8px;top:auto;bottom:90px}
+ .cam-out:not(.touch-off) #telemetry .speed{font-size:18px}
+ .cam-out #warning{top:33%;font-size:11px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ #buttons{top:192px;max-width:97%}#corner{left:50%;top:230px}#energy{bottom:110px}
+ #map{width:158px}#impact{top:39%}.cam-out #warning{top:36%}
+ body:not(.touch-off):not(.cam-out) #telemetry{bottom:205px}
+ #touch .pedal{width:49px}
+}
+@media(max-height:390px) and (orientation:landscape){#hud .right #best,#trackname{display:none}#hud .right #clock{font-size:15px!important}#map{width:136px}#energy{max-width:142px}#impact{top:40%}}
+
+#message.dnf{top:43%;background:#991628df;border-radius:6px;padding:4px 14px}
+#hud:has(#mapHolder.expanded) :is(#corner,#impact){visibility:hidden}
+@media(orientation:landscape) and (max-width:760px){#buttons{max-width:calc(100% - 304px);left:48%}#corner{top:66px}}
+@media(orientation:portrait) and (max-width:400px){#buttons button{padding:5px 4px;font-size:8px}#touch .drive{font-size:10px}#touch .pedal{width:56px}}
+
+@media(orientation:portrait) and (max-width:700px){.cam-out:not(.touch-off) #telemetry{bottom:104px}#energy{max-width:43vw}#touch .pedal{font-size:9px}}
+@media(max-height:420px){body:not(.touch-off) #energy{bottom:82px}#damage{line-height:1.18}}
+</style></head><body><canvas id="view"></canvas><canvas id="rainView" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none"></canvas><div id="tags" aria-hidden="true"></div><div id="hud" class="hidden"><div class="hudbox"><div class="eyebrow">RACE POSITION</div><div class="big" id="pos">08<span class="small"> / 08</span></div><div class="eyebrow" style="margin-top:8px">LAP</div><div class="big" id="lap">1 / 3</div><div class="small" id="trackname"></div></div><div class="hudbox right"><div class="eyebrow">LAP TIME</div><div id="clock" style="font-size:21px;font-weight:900;font-variant-numeric:tabular-nums">0:00.000</div><div class="small" id="best">BEST —</div><div id="mapHolder"><button type="button" id="mapToggle" aria-label="Expand or reduce the driver map" aria-expanded="false" title="Expand map (M or right stick click)"><canvas id="map" width="660" height="400"></canvas></button></div></div><div id="corner" hidden><b id="cueArrow"></b><div><div class="cueLine"><strong id="cueName"></strong><span id="cueDistance"></span></div><span id="cueAction"></span> <small id="cueNext"></small></div></div>
+<div id="energy"><div class="energyLine"><b>ERS</b><strong id="energyPct">80%</strong><button id="energySwitch" title="Change energy mode (E or LB)">AUTO</button></div><div class="chargeTrack"><i id="energyBar"></i></div><div id="energyState">READY</div><div id="damage" hidden></div></div>
+<div id="impact"></div></div><div id="buttons" class="hidden"><button id="cam">CAMERA</button><button id="gyro">TILT OFF</button><button id="sound">SOUND OFF</button><button id="raceSettings" title="Settings (O)">SETTINGS</button><button id="raceFull" title="Fullscreen (F)">FULL</button><button id="pause">PAUSE</button></div><div id="telemetry" class="hidden"><div id="warning"></div><div><span class="speed" id="speed">0</span> <span class="small">MPH</span> <b class="accent" id="gear">N</b></div><div class="rpm"><i id="rpm"></i></div><div class="small" id="status">READY</div></div><div id="touch" class="hidden"><div class="cluster"><button class="drive" data-key="left">◀</button><button class="drive" data-key="right">▶</button></div><div class="cluster"><button class="drive pedal stop" data-key="brake">BRAKE</button><button class="drive pedal" id="boostTouch" data-key="boost">BOOST</button><button class="drive pedal go" data-key="gas">GAS</button></div></div><div id="message"></div><div id="menu"><div class="menuinner"><div class="menuheader"><div class="eyebrow accent">APEX MOTORSPORT // GRAND PRIX · V5.0</div><div class="quick"><button id="padMenu" title="Controller setup"><svg aria-hidden="true" viewBox="0 0 24 18"><path d="M7 3h10q3 0 4 5l1 6q-.6 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-6q1-5 4-5Z M5 8h5 M7.5 5.5v5 M15 9h.4 M18 7h.4"/></svg>GAMEPAD</button><button id="menuSettings">⚙ SETTINGS</button><button id="menuFull">⛶ FULLSCREEN</button></div></div><div class="brand">APEX<em>.</em><br>FORMULA</div><div id="rendererNotice" style="font-size:11px;color:#b5c7d8;margin:3px 0 6px"></div><div class="lead" id="menutext">Four legendary circuits. Eight cars. One podium.</div><div class="cards" id="cards"></div><div class="settings"><select id="laps"><option value="3">3 laps</option><option value="1">1 lap</option><option value="5">5 laps</option></select><select id="mode"><option value="race">Grand Prix</option><option value="trial">Time trial</option></select><select id="difficulty"><option value="0.90">Normal AI</option><option value="0.75">Rookie AI</option><option value="1.03">Expert AI</option></select><button class="launch" id="start">START RACE ›</button><button id="resume" class="hidden">RESUME</button></div><div id="padHelp" hidden role="status"></div><div class="hint">WASD / arrows · C camera · P pause · phone: touch pedals or enable tilt. Landscape recommended. · F fullscreen · O settings · H HUD · M map<br>Hold Shift or RB for boost. E or LB switches Auto / Save. Lift or brake to recharge. Damage lasts until the next race.<br>Drive as Lando Norris. Unofficial fan-made simulator, not affiliated with any driver, team or Formula 1 · real centerline data, illustrative scenery and physics.</div><div class="landscape-tip">Rotate your phone to landscape for the full racing view.</div></div></div>
 <div id="perf" hidden>-- FPS</div>
 <dialog id="padPanel" aria-labelledby="padTitle">
 <div class="config-head"><div><div class="eyebrow accent">APEX // 8BITDO &amp; XBOX</div><h2 id="padTitle">Gamepad</h2></div><button id="padClose" aria-label="Close gamepad settings">✕</button></div>
@@ -53,7 +123,7 @@
 <div class="pad-map">
 <div>Steer<b>Left stick / D-pad</b></div><div>Throttle<b>RT or A</b></div>
 <div>Brake<b>LT or B</b></div><div>Camera<b>Y</b></div>
-<div>Show / hide HUD<b>X</b></div><div>Pause / resume<b>Menu (+)</b></div>
+<div>Hold boost<b>RB</b></div><div>Auto / save energy<b>LB</b></div><div>Expand map<b>RS click</b></div><div>Settings<b>View (−)</b></div><div>Show / hide HUD<b>X</b></div><div>Pause / resume<b>Menu (+)</b></div>
 </div>
 <p class="config-help">In the race menu, use LB / RB to change circuits, ↑ ↓ to move, and ← → to adjust a setting. A selects, B goes back and Y opens Gamepad. Press + to start or resume.</p>
 <p class="config-help">Select Test inputs to check the controls without navigating. If an input looks wrong, use Map controls. Your settings are saved in this browser.</p>
@@ -70,8 +140,8 @@
 <label>Camera view<select id="cameraSetting"><option value="0">Chase</option><option value="1">Cockpit</option><option value="2">Elevated TV camera</option></select></label>
 <label>Touch controls<select id="touchSetting"><option value="auto">Auto (touch devices)</option><option value="on">Always show</option><option value="off">Hide</option></select></label>
 <label class="checkline"><input type="checkbox" id="shadows" checked> Dynamic sun shadows</label><label class="checkline"><input type="checkbox" id="showFPS"> FPS / renderer display</label><label class="checkline"><input type="checkbox" id="showHUD" checked> Race HUD</label>
-<div class="wide config-live" id="configStats">Checking renderer…</div>
-<div class="wide config-help">Auto adjusts resolution to maintain performance. Cinematic adds film grading, lens glow and vignette. High and Ultra add ambient occlusion, motion blur, a third shadow range, more grass and more trees; Ultra needs a strong graphics card. Cockpit visibility changes only your first-person camera model. Wet circuit changes visuals only. Some mobile browsers limit native fullscreen; home-screen installation can remove browser chrome.</div>
+<label class="checkline"><input type="checkbox" id="turnHelp" checked> Corner guidance</label><div class="wide config-live" id="configStats">Checking renderer…</div>
+<div class="wide config-help">Auto adjusts resolution to maintain performance. Cinematic adds film grading, lens glow and vignette. High and Ultra add ambient occlusion, motion blur, a third shadow range, more grass and more trees; Ultra needs a strong graphics card. Cockpit visibility changes only your first-person camera model. Wet circuit changes visuals only. ERS recovers energy under braking or when you lift. Auto deploys on throttle. Save increases lift-off recovery and reserves energy for manual boost above 31 mph. Severe impacts can end the race. Some mobile browsers limit native fullscreen; home-screen installation can remove browser chrome.</div>
 </div><div class="config-footer"><div class="quick"><button id="configFull">⛶ FULLSCREEN</button><button id="resetSettings">DEFAULTS</button></div><button class="launch" id="applySettings">APPLY &amp; CLOSE</button></div><div id="fullnote" class="config-help" role="status"></div></div></div>
 <div id="loading"><div><b>APEX</b><span>Building the circuit</span><i></i></div></div>
 <div id="error"></div><!--SCRIPTS--></body></html>

@@ -1,5 +1,6 @@
 // APEX 3D renderer. The game loop owns physics and HUD; this draws the world from its state.
 import * as T from 'three';
+import { installRaceWorld } from './race-world.js';
 import { U, LOOKS, Sky, bakeSurfaces, rng, clamp, mix, std, pass, draw } from './core.js';
 import { THEME, analyse, Field, groundMaterials, buildGround, buildHorizon, makeGrass } from './track.js';
 import { Trees, plant } from './trees.js';
@@ -68,4 +69,5 @@ class Gfx {
   }
 }
 installVegas(T,Gfx,Sky,U,THEME,std,pass,draw);
+installRaceWorld(T,Gfx,U,std);
 window.APEX3D = { create: c => new Gfx(c) };
