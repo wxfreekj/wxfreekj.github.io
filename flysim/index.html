@@ -164,6 +164,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
  .menu.start .brief .facts,.menu.start .brief .fs-difficulty .note{display:none}
  .menu.start .brief .desc{max-width:76ch;font-size:14px}
 }
+
+.fs-bt{background:#111f28;border:1px solid #37525e;padding:12px;border-radius:8px;margin:10px 0 16px}
+#btReadout{font:600 13px/1.6 ui-monospace,monospace;color:#a0f7d7;white-space:pre-wrap}
+#btMessage:not(:empty){color:var(--mark);margin:6px 0;font-size:14px;line-height:1.4}
+#btTools{margin-top:8px}
+#btTools button{padding:6px 9px;font-size:13px}
+#btTools button[hidden]{display:none}
+#btTools button:disabled{opacity:.48}
 </style></head><body><i id="safe"></i><main id="stage">
 <canvas id="view" tabindex="0" data-il="即時飛行畫面"></canvas><canvas id="overlay" aria-hidden="true"></canvas>
 <pre id="perf" class="perf" hidden></pre>
@@ -6090,8 +6098,157 @@ const fsPad = {
   menu:true, waitForCenter:false, status:"", disconnected:false, reconnect:false,
   sensitivity:1, reverse:false, deadzone:0.14, suspended:false
 };
+// Convert the Bluetooth HID layout before using it for either menus or flight.
+// A standard browser mapping always takes precedence over model-specific indices.
+const fsBt = {raw:null, key:"", custom:null, capture:null, test:false, note:"", model:""};
+const fsBtLabels=["A","B","X","Y","LB","RB","LT","RT","− / View","+ / Menu","LS","RS","↑","↓","←","→"];
+function fsBtId(p){return [p.id,p.mapping,p.axes.length,p.buttons.length].join("|")}
+function fsBtModel(p){
+  if(p.mapping==="standard")return "Standard";
+  if(/8bitdo|2dc8/i.test(p.id)){
+    if(p.axes.length>=10&&p.buttons.length>=15)return "8BitDo Bluetooth";
+    if(p.axes.length>=6&&p.buttons.length>=15)return "8BitDo compact";
+  }
+  if(!p.mapping&&p.axes.length===4&&p.buttons.length>=16)return "Xbox layout";
+  return "";
+}
+function fsBtButton(v){
+  const value=Math.max(0,Math.min(1,Number(v)||0));
+  return {value,pressed:value>.5};
+}
+function fsBtRead(p,model,custom){
+  if(!custom&&(model==="Standard"||model==="Xbox layout"))return p;
+  const axes=[0,0,0,0],buttons=Array.from({length:16},()=>fsBtButton(0));
+  if(custom){
+    for(let i=0;i<20;i++){
+      const b=custom[i];if(!b)continue;
+      const v=p.axes[b.i]||0;
+      const n=b.type==="button"?p.buttons[b.i]?.value||0:
+        b.type==="hat"?Number(Math.abs(v-b.end)<.095):
+        (v-b.base)/(b.end-b.base);
+      if(i<4)axes[i]=Math.max(-1,Math.min(1,n));
+      else buttons[i-4]=fsBtButton(n);
+    }
+  }else if(model){
+    const windows=model==="8BitDo Bluetooth";
+    axes.splice(0,4,...[0,1,2,windows?5:3].map(i=>p.axes[i]||0));
+    [0,1,3,4,6,7,8,9,10,11,13,14].forEach((n,i)=>{if(p.buttons[n])buttons[i]=p.buttons[n]});
+    const lt=p.axes[windows?3:5],rt=p.axes[4];
+    if(lt!==0||rt!==0){
+      buttons[6]=fsBtButton((lt+1)/2);
+      buttons[7]=fsBtButton((rt+1)/2);
+    }
+    if(windows){
+      const h=p.axes[9];
+      if(h!==0&&h>=-1&&h<=1){
+        const d=Math.round((h+1)*3.5);
+        [0,4,6,2].forEach((angle,i)=>{
+          const delta=Math.abs(d-angle);
+          buttons[12+i]=fsBtButton(delta<=1||delta===7);
+        });
+      }
+    }else if(p.axes.length>=8){
+      [p.axes[7]<-.5,p.axes[7]>.5,p.axes[6]<-.5,p.axes[6]>.5].forEach((v,i)=>buttons[12+i]=fsBtButton(v));
+    }else if(p.buttons.length>=19){
+      for(let i=0;i<4;i++)buttons[12+i]=p.buttons[15+i];
+    }
+  }
+  return {axes,buttons,id:p.id,index:p.index,mapping:p.mapping};
+}
+function fsBtPanel(){
+  return '<div class="fs-bt"><div id="btReadout">Press a button to connect</div>'+
+    '<div id="btMessage" role="status"></div><div class="seg" id="btTools">'+
+    '<button id="btTest">Test inputs</button><button id="btLearn">Map controls</button><button id="btReset">Reset mapping</button>'+
+    '<button id="btSkip" hidden>Skip</button><button id="btCancel" hidden>Cancel</button></div></div>';
+}
+function fsBtSync(){
+  if(!lr("btTools"))return;
+  const busy=!!fsBt.capture, off=!fsBt.raw;
+  for(const id of ["btLearn","btReset","btTest"]){
+    lr(id).hidden=busy||fsBt.test&&id!=="btTest";
+    lr(id).disabled=off||id==="btReset"&&!fsBt.custom;
+  }
+  lr("btTest").textContent=fsBt.test?"Done testing":"Test inputs";
+  lr("btCancel").hidden=lr("btSkip").hidden=!busy;
+  lr("btMessage").textContent=fsBt.note;
+  if(off)lr("btReadout").textContent="Waiting for a controller";
+}
+function fsBtUpdate(p){
+  if(!lr("btReadout"))return;
+  const pct=n=>Math.abs(n)<.06?0:Math.round(n*100);
+  const [x,y,z,w]=p.axes.map(pct);
+  const keys=fsBtLabels.filter((_,i)=>p.buttons[i]?.pressed).join(" ");
+  const str="L "+x+" / "+y+"    R "+z+" / "+w+"\nLT "+pct(p.buttons[6]?.value||0)+"%   RT "+pct(p.buttons[7]?.value||0)+"%    "+(keys||"—");
+  if(lr("btReadout").textContent!==str)lr("btReadout").textContent=str;
+}
+function fsBtFinish(note){
+  fsBt.capture=null;fsBt.test=false;fsBt.note=note;fsPad.reconnect=true;fsBtSync();
+}
+function fsBtSave(data){
+  fsBt.custom=data;
+  let stored=true;
+  try{
+    const key="flysim.bindings.1:"+fsBt.key;
+    if(data)localStorage.setItem(key,JSON.stringify(data));else localStorage.removeItem(key);
+  }catch{stored=false}
+  fsBtFinish((data?"Mapping saved":"Default layout restored")+(stored?".":" for this session only."));
+  fsPad.status="";
+}
+function fsBtStep(){
+  const c=fsBt.capture;
+  if(c.list.length>=20){fsBtSave(c.list);return}
+  c.ready=false;c.start=0;
+  fsBt.note="Release all controls…";fsBtSync();
+}
+function fsBtSample(p){
+  const c=fsBt.capture;
+  if(!c)return;
+  const now=performance.now(),i=c.list.length;
+  const buttons=p.buttons.findIndex(b=>b.pressed||b.value>.65);
+  const axes=Array.from(p.axes);
+  if(!c.ready){
+    const neutral=buttons<0&&(!c.rest||axes.every((v,k)=>Math.abs(v-c.rest[k])<.24));
+    if(!neutral){c.start=0;return}
+    if(!c.start)c.start=now;
+    if(now-c.start<250)return;
+    c.rest=axes;c.ready=true;
+    const prompt=["Move left stick fully right","Pull left stick fully down","Move right stick fully right","Pull right stick fully down"][i]||
+      (i>=16?"Press D-pad ":i===10||i===11?"Squeeze fully · ":"Press ")+fsBtLabels[i-4];
+    fsBt.note=(i+1)+" / 20   "+prompt;fsBtSync();return;
+  }
+  let binding=null;
+  if(i>=4&&buttons>=0)binding={type:"button",i:buttons};
+  if(i<4||i===10||i===11||i>=16){
+    for(let j=0;j<axes.length;j++){
+      const base=c.rest[j],v=axes[j],delta=Math.abs(v-base);
+      if(i>=16&&delta>.12&&(Math.abs(base)>1||j===9)){
+        binding={type:"hat",i:j,base,end:v};break;
+      }
+      if(delta<(Math.abs(base)>.75?1.6:.82)&&!((i===10||i===11)&&delta>.4&&buttons>=0))continue;
+      binding={type:"axis",i:j,base,end:Math.sign(v-base)};break;
+    }
+  }
+  if(!binding)return;
+  if(c.list.some(b=>b&&b.i===binding.i&&b.type===binding.type&&b.end===binding.end)){
+    fsBt.note="Already mapped. Release and try again.";c.ready=false;c.start=0;fsBtSync();return;
+  }
+  c.list.push(binding);fsBtStep();
+}
+document.addEventListener("click",event=>{
+  const id=event.target.closest?.("#btTools button")?.id;
+  if(!id||!fsBt.raw)return;
+  if(id==="btLearn"){
+    fsBt.capture={list:[],rest:null};fsBtStep();
+  }else if(id==="btCancel")fsBtFinish("Mapping canceled.");
+  else if(id==="btReset")fsBtSave(null);
+  else if(id==="btSkip"&&fsBt.capture){fsBt.capture.list.push(null);fsBtStep()}
+  else if(id==="btTest"){
+    if(fsBt.test)fsBtFinish("");
+    else{fsBt.test=true;fsBt.exitTime=0;fsBt.note="Move sticks and press buttons. Hold Menu for one second or select Done testing to finish.";fsBtSync()}
+  }
+});
 function fsPadSettings(){
-  return '<h3>Xbox-style controller</h3><p class="fs-pad-status" role="status"></p>'+
+  return '<h3>8BitDo &amp; Xbox</h3><p class="fs-pad-status" role="status"></p>'+fsBtPanel()+
     Po("Pitch",Mo("padPitch",[[0,"Pull to climb"],[1,"Push to climb"]],+fsPad.reverse))+
     Po("Response",Mo("padSens",[[0,"Gentle"],[1,"Normal"],[2,"Linear"]],fsPad.sensitivity))+
     Po("Dead zone",Mo("padDead",[[.08,"8%"],[.14,"14%"],[.22,"22%"]],fsPad.deadzone))+
@@ -6102,8 +6259,8 @@ function fsPadSettings(){
       ["A / B","Hold for gun / launch missile"],["X / Y","Flares / switch cockpit and chase camera"],
       ["LB / RB","Hold wheel brakes or toggle airbrake / auto-throttle or auto-hover"],
       ["D-pad ↑ ↓","Landing gear / weapons bay"],["D-pad ← →","Chaff / switch vertical flight mode"],
-      ["LS / RS click","Toggle HUD / release chaff"],["View / Menu","Start the tutorial from Missions or advance a lesson / pause or resume"],
-      ["View + ↓","Jettison stores or toggle fuel dump"]
+      ["LS / RS click","Toggle HUD / release chaff"],["View / Menu","Use − to start or advance a lesson and + to pause or resume"],
+      ["− and ↓","Jettison stores or toggle fuel dump"]
     ].map(([key,action])=>'<div><b>'+key+'</b><span>'+action+'</span></div>').join("")+
     '</div><p class="note">Available actions depend on the aircraft. In menus use the D-pad or left stick, A to select, B to go back, LB / RB to change tabs and the right stick to scroll.</p>';
 }
@@ -6114,7 +6271,7 @@ function fsPadRefresh(){
   button.title=ready?"Controller connected · Controls (Y)":"Controller controls and setup";
   button.setAttribute("aria-label",button.title);
   const status=fsPad.status||"Connect via USB or Bluetooth and press a button.";
-  for(const node of document.querySelectorAll(".fs-pad-status"))node.textContent=status;
+  for(const node of document.querySelectorAll(".fs-pad-status"))node.textContent=status;fsBtSync();
   const foot=lr("mFoot"), keys=foot.querySelector(".keys");
   let help=foot.querySelector(".fs-pad-help");
   if(ready||fsPad.disconnected){
@@ -6174,7 +6331,7 @@ function fsPadMenu(hit,dir,scroll,dt){
     if((left||right)&&current?.dataset?.k){
       fsPadFocus(drawer.querySelectorAll('[data-k="'+current.dataset.k+'"]'),right?1:-1);
     }else{
-      const rows=Array.from(drawer.querySelectorAll('button:not(:disabled),summary')).filter(b=>
+      const rows=Array.from(drawer.querySelectorAll('button:not(:disabled):not([hidden]),summary')).filter(b=>
         !b.dataset.k || b===current || (b.dataset.k!==current?.dataset?.k && b.getAttribute("aria-pressed")==="true"));
       if(rows.length<=1)drawer.scrollTop+=(up||left?-1:1)*180;
       else fsPadFocus(rows,up||left?-1:1);
@@ -6208,30 +6365,56 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)fsPadSuspen
 function fsPadRead(dt){
   let pads=[],unavailable=!navigator.getGamepads;
   try{pads=navigator.getGamepads?.()||[]}catch{unavailable=true}
-  let pad=null,active=null,first=null,other=false;
+    let raw=null,active=null,first=null,other=false;
   for(const p of pads){
     if(!p||p.connected===false)continue;
-    if(p.mapping!=="standard"&&!(p.axes.length===4&&p.buttons.length>=16&&!p.mapping)){other=true;continue}
+    if(!fsBtModel(p)&&!(/8bitdo|2dc8/i.test(p.id)&&p.buttons.length>=4)){other=true;continue}
     first??=p;
-    if(p.index===fsPad.id)pad=p;
-    if(p.buttons.some(b=>b.pressed||b.value>.5)||p.axes.slice(0,4).some(x=>Math.abs(x)>.5))active??=p;
+    if(p.index===fsPad.id&&fsBtId(p)===fsBt.key)raw=p;
+    if(p.buttons.some(b=>b.pressed||b.value>.5)||p.axes.slice(0,2).some(x=>Math.abs(x)>.5))active??=p;
   }
-  if(!pad&&fsPad.id!==null){
+  if(!raw&&fsPad.id!==null){
     if(fsPad.direct&&!r0.paused&&!r0.crash)Ju("pause");
     fsPad.id=null;fsPad.disconnected=true;fsPad.direct=yB=false;fsPad.waitForCenter=true;
+    fsBt.raw=null;fsBt.custom=null;fsBtFinish("");
   }
-  if(!pad||active&&active!==pad&&!pad.buttons.some(b=>b.pressed||b.value>.1)&&!pad.axes.slice(0,4).some(v=>Math.abs(v)>fsPad.deadzone))pad=active||pad||first;
-  const changed=!!pad&&pad.index!==fsPad.id;
+  if(!raw||active&&active!==raw&&!fsBt.capture&&!fsBt.test&&!raw.buttons.some(b=>b.pressed||b.value>.1)&&!raw.axes.slice(0,2).some(v=>Math.abs(v)>fsPad.deadzone))raw=active||raw||first;
+  const changed=!!raw&&raw.index!==fsPad.id;
   if(changed){
     fsPad.reconnect=fsPad.disconnected;
-    fsPad.id=pad.index;fsPad.disconnected=false;fsPad.mask=fsPad.blocked=fsPad.direction=0;
+    fsPad.id=raw.index;fsPad.disconnected=false;fsPad.mask=fsPad.blocked=fsPad.direction=0;
+    fsBt.key=fsBtId(raw);fsBt.model=fsBtModel(raw);fsBt.custom=null;fsBt.note="";
+    try{
+      const saved=JSON.parse(localStorage.getItem("flysim.bindings.1:"+fsBt.key));
+      if(Array.isArray(saved)&&saved.length===20)fsBt.custom=saved;
+    }catch{}
   }
+  fsBt.raw=raw;
+  const profile=fsBt.custom?"Custom":fsBt.model||"Select Map controls";
   const status=unavailable?"Gamepad access unavailable. Open the game directly over HTTPS.":
-    pad?(pad.mapping==="standard"?"Connected · ":"Assuming Xbox layout · ")+(pad.id||"Standard gamepad"):
-    other?"Unsupported mapping. Switch the controller to Xbox / XInput mode.":
-    "Connect via USB or Bluetooth and press a button.";
+    raw?profile+" · "+(raw.id||"Gamepad"):
+    other?"Unsupported mapping. Switch to gamepad mode.":
+    "Connect your controller and press a button. For 8BitDo Ultimate 2 Wireless, select BT and pair in Bluetooth settings.";
   if(changed||status!==fsPad.status){fsPad.status=status;fsPadRefresh()}
-  if(!pad)return null;
+  if(!raw)return null;
+  const pad=fsBtRead(raw,fsBt.model,fsBt.custom);
+  const inSetup=Yu()&&ri==="gamepad";
+  if(inSetup)fsBtUpdate(pad);
+  if(fsBt.capture||fsBt.test){
+    if(!inSetup)fsBtFinish("");
+    else if(!document.hidden){
+      if(fsBt.capture)fsBtSample(raw);
+      else{
+        fsBt.exitTime=pad.buttons[9]?.pressed?(fsBt.exitTime||0)+dt:0;
+        if(fsBt.exitTime>1){fsBt.exitTime=0;fsBtFinish("")}
+      }
+    }
+    return null;
+  }
+  if(!fsBt.model&&!fsBt.custom){
+    if(changed&&Yu()&&!aT()&&!ri)fsPadOpen("gamepad");
+    return null;
+  }
   let mask=0;
   for(let i=0;i<16;i++)if(pad.buttons[i]?.pressed||pad.buttons[i]?.value>.5)mask|=1<<i;
   const edges=mask&~fsPad.mask;
