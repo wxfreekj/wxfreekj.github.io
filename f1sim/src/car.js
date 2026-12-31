@@ -43,9 +43,15 @@ let GEO;
 function build() {
   const paint = [], carbon = [], dark = [], metal = [];
   // Nose + monocoque. The top is trimmed around the cockpit opening.
+  const recess = (x,y,z,shell=false) => {
+    // Sink the painted shell below the black lining inside the wheel well.
+    const edge = shell ? .254 : .224;
+    const depth = Math.max(0, Math.min(1, (edge - Math.abs(x)) / .062, (.31 - z) / .12, (z + .66) / .16));
+    return y - Math.min(shell ? .227 : .185, Math.max(0, y - (shell ? .46 : .50))) * depth;
+  };
   const rim = z => .655 + .02 * (z + .2), inCk = (x, z) => { const zc = -.22, a = (z - zc) / .56; return a * a < 1 ? .245 * Math.sqrt(1 - a * a) ** .6 : 0; };
-  paint.push(loft([[2.96, 0, .235, .055, .035, .85], [2.90, 0, .245, .115, .062, .8], [2.6, 0, .305, .135, .078, .75], [2.15, 0, .385, .165, .105, .7], [1.65, 0, .435, .205, .145, .65], [1.15, 0, .455, .25, .185, .6], [.65, 0, .465, .305, .215, .58], [.2, 0, .465, .355, .235, .58], [-.3, 0, .465, .375, .24, .6], [-.75, 0, .46, .36, .24, .65], [-1.0, 0, .45, .30, .22, .7]], { seg: 48, sub: 7 }));
-  dark.push(loft([[.37, 0, .685, .10, .014, .8], [.28, 0, .688, .19, .02, .75], [.0, 0, .690, .245, .024, .7], [-.4, 0, .692, .25, .024, .7], [-.72, 0, .692, .19, .02, .8]], { seg: 28 }));
+  paint.push(loft([[2.96, 0, .235, .055, .035, .85], [2.90, 0, .245, .115, .062, .8], [2.6, 0, .305, .135, .078, .75], [2.15, 0, .385, .165, .105, .7], [1.65, 0, .435, .205, .145, .65], [1.15, 0, .455, .25, .185, .6], [.65, 0, .465, .305, .215, .58], [.2, 0, .465, .355, .235, .58], [-.3, 0, .465, .375, .24, .6], [-.75, 0, .46, .36, .24, .65], [-1.0, 0, .45, .30, .22, .7]], { seg: 48, sub: 7, cut: (x,y,z) => recess(x,y,z,true) }));
+  dark.push(loft([[.37, 0, .685, .10, .014, .8], [.28, 0, .688, .19, .02, .75], [.0, 0, .690, .245, .024, .7], [-.4, 0, .692, .25, .024, .7], [-.72, 0, .692, .19, .02, .8]], { seg: 28, cut: recess }));
   // Cockpit surround / headrest
   paint.push(...both(s => loft([[.30, s * .235, .665, .05, .025, .9], [.05, s * .285, .690, .055, .05, .85], [-.35, s * .285, .725, .06, .075, .8], [-.72, s * .235, .755, .075, .10, .8], [-.95, s * .15, .75, .09, .12, .9]], { seg: 20 })));
   // Engine cover, airbox and fin
@@ -160,23 +166,47 @@ export class Car {
 void main(){vec2 q=p.xz;float a=.72*smoothstep(.30,-.35,b(q-vec2(0.,-.4),vec2(.55,1.6),.1));for(int i=0;i<4;i++){float s=i<2?1.:-1.;vec2 c=vec2((i==0||i==2)?.82:-.82,s>0.?${ZF.toFixed(2)}:${ZR.toFixed(2)});a=max(a,.86*smoothstep(.24,-.10,b(q-c,vec2(.13,.10),.05)));}a=max(a,.5*smoothstep(.3,-.2,b(q-vec2(0.,2.62),vec2(.85,.12),.05)));gl_FragColor=vec4(vec3(1.-a),1.);}` })); this.blob.position.y = .045; this.blob.renderOrder = 3; g.add(this.blob);
   }
   cockpit() { // steering wheel, gloves and dash, only built for the player
-    if (this.wheel) return; const S = SH, w = this.wheel = new T.Group(); w.position.set(0, .772, .17); w.rotation.x = .26; this.body.add(w); // faces the driver, looking down +z
+    if (this.wheel) return; const S = SH, w = this.wheel = new T.Group(); w.position.set(0, .672, .153); w.rotation.x = .47; this.body.add(w); // faces the driver, looking down +z
     const add = (g, m, p = w) => { const e = new T.Mesh(g, m); e.receiveShadow = true; p.add(e); return e; };
     const s = new T.Shape(); [[-.135, .045], [-.10, .072], [.10, .072], [.135, .045], [.140, -.03], [.115, -.075], [.06, -.066], [-.06, -.066], [-.115, -.075], [-.140, -.03]].forEach((p, k) => k ? s.lineTo(...p) : s.moveTo(...p)); const pl = new T.ExtrudeGeometry(s, { depth: .022, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 3 }); pl.translate(0, 0, -.011); add(clean([pl]), S.carbon);
     const grip = patch(new T.MeshStandardMaterial({ color: 0x18181a, roughness: .9 }), { key: 'lamp', f: [UM, MASK] }, S.ex); add(clean(both(q => tube([V(q * .118, .055, 0), V(q * .148, .03, .0), V(q * .152, -.03, 0), V(q * .122, -.082, 0)], .0185, 20, 12))), grip);
-    const c = this.cv = document.createElement('canvas'); c.width = 256; c.height = 144; this.tex = new T.CanvasTexture(c); this.tex.colorSpace = T.SRGBColorSpace; add(new T.PlaneGeometry(.122, .070).rotateY(Math.PI).translate(0, .012, -.0215), patch(new T.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: 1.5, roughness: .2 }), { key: 'lampm', f: [UM, MASK] }, S.ex));
+    this.tex = new T.CanvasTexture(); this.tex.colorSpace = T.SRGBColorSpace; add(new T.PlaneGeometry(.146, .080).rotateY(Math.PI).translate(0, .012, -.0215), patch(new T.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: this.tex, emissiveIntensity: 1.5, roughness: .2 }), { key: 'lampm', f: [UM, MASK] }, S.ex));
     const L = this.leds = []; for (let k = 0; k < 13; k++) { const m = patch(new T.MeshStandardMaterial({ color: 0x050505, emissive: k < 5 ? 0x20ff40 : k < 9 ? 0xff2010 : 0x3060ff, emissiveIntensity: 0 }), { key: 'lamp', f: [UM, MASK] }, S.ex); add(new T.SphereGeometry(.0034, 10, 8).translate((6 - k) * .0095, .059, -.0205), m); L.push(m); }
     [[.082, .036, 0xd01818], [-.082, .036, 0x18a040], [.088, .008, 0x2060d0], [-.088, .008, 0xe0b010], [.078, -.022, 0xe0e0e0], [-.078, -.022, 0xe06010], [.045, -.046, 0x9020c0], [-.045, -.046, 0x20b0c0], [0, -.046, 0xd0d0d0]].forEach(([x, y, col], k) => { const g = new T.CylinderGeometry(k > 5 ? .0105 : .0068, k > 5 ? .012 : .0075, .012, 18); g.rotateX(Math.PI / 2); g.translate(x, y, -.024); add(g, patch(new T.MeshPhysicalMaterial({ color: col, roughness: .45 }), { key: 'cs', f: [UM, MASK] }, S.ex)); });
     const glove = patch(new T.MeshStandardMaterial({ color: 0x1b1c1f, roughness: .85 }), { key: 'lamp', f: [UM, MASK] }, S.ex), suit = patch(new T.MeshStandardMaterial({ color: 0xb84c08, roughness: .95 }), { key: 'lamp', f: [UM, MASK] }, S.ex);
-    for (const q of [1, -1]) { const h = []; for (let f = 0; f < 4; f++) h.push(tube([V(q * .162, .026 - f * .0215, .022), V(q * .176, .026 - f * .0215, -.004), V(q * .160, .026 - f * .0215, -.028), V(q * .134, .025 - f * .021, -.024)], .0112, 12, 10)); h.push(ell(.021, .046, .028, q * .176, -.006, .004), tube([V(q * .172, .018, -.012), V(q * .150, .040, -.030), V(q * .120, .044, -.029)], .0125, 10, 10)); add(clean(h), glove); add(clean([tube([V(q * .176, -.02, -.005), V(q * .20, -.10, -.09), V(q * .25, -.24, -.26)], .033, 14, 14)]), suit); }
+    for (const q of [1, -1]) { const h = []; for (let f = 0; f < 4; f++) h.push(tube([V(q * .162, .026 - f * .0215, .022), V(q * .176, .026 - f * .0215, -.004), V(q * .160, .026 - f * .0215, -.028), V(q * .134, .025 - f * .021, -.024)], .0112, 12, 10)); h.push(ell(.021, .046, .028, q * .176, -.006, .004), tube([V(q * .172, .018, -.012), V(q * .150, .040, -.030), V(q * .120, .044, -.029)], .0125, 10, 10)); add(clean(h), glove); const sleeve = add(new T.CylinderGeometry(.032, .046, 1, 18), suit, this.body);
+      (this.arms ||= []).push({
+        sleeve, grip: V(q * .176, -.022, -.005),
+        elbow: V(q * .215, .49, -.20), axis: V(0, 1, 0), delta: V(0, 0, 0)
+      }); }
     this.dash = add(clean([bx(.36, .03, .10, 0, .690, .36, .2), ...both(q => ell(.05, .03, .30, q * .235, .672, .02))]), S.dark, this.body);
   }
-  screen(gear, mph, rpm, pos, lap) {
-    const key = gear + '|' + mph + '|' + Math.round(rpm * 13); if (key === this.sk) return; this.sk = key; const x = this.cv.getContext('2d'); x.fillStyle = '#04070a'; x.fillRect(0, 0, 256, 144); x.fillStyle = '#10202c'; x.fillRect(4, 34, 76, 106); x.fillRect(176, 34, 76, 106); x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 88px Arial'; x.fillText(gear, 128, 122); x.font = '700 32px Arial'; x.fillStyle = '#ffd83a'; x.fillText(mph, 42, 76); x.fillStyle = '#5bff8a'; x.fillText('P' + pos, 214, 76); x.fillStyle = '#9fc4da'; x.font = '700 17px Arial'; x.fillText('MPH', 42, 98); x.fillText('L' + lap, 214, 98); x.fillStyle = '#1b2b36'; x.fillRect(6, 8, 244, 16); x.fillStyle = rpm > .85 ? '#ff3b30' : '#37d067'; x.fillRect(6, 8, 244 * rpm, 16); this.tex.needsUpdate = true; this.leds.forEach((m, k) => { m.emissiveIntensity = k / 13 < (rpm - .35) / .62 ? 5 : 0; });
+  screen(display, rpm) {
+    // Shift lights remain independent of changes on the LCD.
+    const revs = Math.max(0, Math.min(13, Math.ceil(13 * (rpm - .35) / .62)));
+    if (revs !== this.revs) {
+      this.revs = revs;
+      this.leds.forEach((m, k) => { m.emissiveIntensity = k < revs ? 5 : 0; });
+    }
+    if (display.key === this.sk) return;
+    this.sk = display.key;
+    this.tex.image = display.canvas;
+    this.tex.needsUpdate = true;
   }
   set(q, dt, o = {}) {
     const g = this.group, k = 1 - Math.exp(-dt * 9); g.position.set(q.x, q.y + .012, q.z); g.rotation.set(q.slope || 0, q.a, 0, 'YXZ'); this.spin = (this.spin + q.v * dt / RF) % 6.28318; this.steer = mix(this.steer || 0, q.steer || 0, k); this.pitch = mix(this.pitch, clamp(-(q.acc || 0) * .00055, -.010, .014), k); this.roll = mix(this.roll, clamp((q.lat || 0) * .0006, -.018, .018), k);
-    const vib = Math.min(1, q.v / 80), t = U.uTime.value; this.body.rotation.set(this.pitch, 0, this.roll); this.body.position.y = -.008 * vib + (Math.sin(t * 61 + this.i) + Math.sin(t * 43)) * .0012 * vib; for (const { st, w, f } of this.wheels) { w.rotation.x = this.spin; if (f) st.rotation.y = this.steer * .20; } if (this.wheel) this.wheel.rotation.z = -this.steer * 1.25; this.lamp.emissiveIntensity = q.wet ? (t % .5 < .25 ? 12 : .2) : q.brake ? 3 : .25;
+    const vib = Math.min(1, q.v / 80), t = U.uTime.value; this.body.rotation.set(this.pitch, 0, this.roll); this.body.position.y = -.008 * vib + (Math.sin(t * 61 + this.i) + Math.sin(t * 43)) * .0012 * vib; for (const { st, w, f } of this.wheels) { w.rotation.x = this.spin; if (f) st.rotation.y = this.steer * .20; } if (this.wheel) {
+      this.wheel.rotation.z = -this.steer * .68;
+      for (const { sleeve, grip, elbow, axis, delta } of this.arms) {
+        sleeve.visible = !!o.cockpit;
+        if (!sleeve.visible) continue;
+        // The elbow stays in the cockpit while the wrist follows the grip.
+        delta.copy(grip).applyQuaternion(this.wheel.quaternion).add(this.wheel.position).sub(elbow);
+        sleeve.position.copy(elbow).addScaledVector(delta, .5);
+        sleeve.scale.y = delta.length();
+        sleeve.quaternion.setFromUnitVectors(axis, delta.normalize());
+      }
+    } this.lamp.emissiveIntensity = q.wet ? (t % .5 < .25 ? 12 : .2) : q.brake ? 3 : .25;
     this.head.visible = !o.cockpit; this.halo.visible = !(o.cockpit && o.halo === 'open'); this.pillar.visible = !(o.cockpit && o.halo !== 'authentic'); if (this.wheel) { this.wheel.visible = this.dash.visible = !!o.cockpit; }
   }
 }
